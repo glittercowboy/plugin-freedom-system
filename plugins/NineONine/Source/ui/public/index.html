@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NineONine</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #1a1a1a;
+            color: #e0e0e0;
+            font-family: 'Courier New', Courier, monospace;
+            width: 900px;
+            height: 600px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .header {
+            font-size: 36px;
+            font-weight: bold;
+            letter-spacing: 8px;
+            color: #ff4400;
+            text-transform: uppercase;
+            margin-bottom: 12px;
+        }
+
+        .subtitle {
+            font-size: 12px;
+            letter-spacing: 4px;
+            color: #666666;
+            text-transform: uppercase;
+            margin-bottom: 40px;
+        }
+
+        .status-panel {
+            background: #242424;
+            border: 1px solid #333333;
+            border-radius: 4px;
+            padding: 24px 40px;
+            text-align: center;
+        }
+
+        .status-row {
+            font-size: 12px;
+            color: #888888;
+            letter-spacing: 2px;
+            margin: 6px 0;
+        }
+
+        .status-value {
+            color: #ff4400;
+            font-weight: bold;
+        }
+
+        .voices-label {
+            font-size: 10px;
+            color: #555555;
+            letter-spacing: 3px;
+            margin-top: 24px;
+            text-transform: uppercase;
+        }
+
+        .voice-grid {
+            display: flex;
+            gap: 6px;
+            margin-top: 10px;
+        }
+
+        .voice-chip {
+            background: #2a2a2a;
+            border: 1px solid #3a3a3a;
+            border-radius: 2px;
+            padding: 4px 8px;
+            font-size: 9px;
+            color: #666666;
+            letter-spacing: 1px;
+        }
+
+        .stage-badge {
+            position: absolute;
+            bottom: 16px;
+            right: 20px;
+            font-size: 9px;
+            color: #333333;
+            letter-spacing: 2px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">NineONine</div>
+    <div class="subtitle">TR-909 Drum Synthesizer</div>
+
+    <div class="status-panel">
+        <div class="status-row">
+            PARAMETERS: <span class="status-value">70</span>
+        </div>
+        <div class="status-row">
+            VOICES: <span class="status-value">11</span>
+        </div>
+        <div class="status-row">
+            MIDI: <span class="status-value">GM DRUM MAP</span>
+        </div>
+        <div class="status-row">
+            FX MODES: <span class="status-value">8-BIT / TUBE / CHORUS / SLAP</span>
+        </div>
+
+        <div class="voices-label">Voice Map</div>
+        <div class="voice-grid">
+            <div class="voice-chip">KICK</div>
+            <div class="voice-chip">SNARE</div>
+            <div class="voice-chip">RIM</div>
+            <div class="voice-chip">CLAP</div>
+            <div class="voice-chip">LO TOM</div>
+            <div class="voice-chip">MID TOM</div>
+            <div class="voice-chip">HI TOM</div>
+            <div class="voice-chip">CHH</div>
+            <div class="voice-chip">OHH</div>
+            <div class="voice-chip">RIDE</div>
+            <div class="voice-chip">CRASH</div>
+        </div>
+    </div>
+
+    <div class="stage-badge">STAGE 1 - FOUNDATION SHELL</div>
+</body>
+</html>

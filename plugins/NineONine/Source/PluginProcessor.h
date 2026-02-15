@@ -1,0 +1,108 @@
+#pragma once
+
+#include <juce_audio_processors/juce_audio_processors.h>
+
+//==============================================================================
+// Voice state for all 11 drum voices.
+// Envelope state machine: IDLE -> ATTACK -> DECAY -> IDLE
+// No synthesis yet - synthesis added in Stage 2.
+//==============================================================================
+struct VoiceState
+{
+    enum class Phase { IDLE, ATTACK, DECAY } phase = Phase::IDLE;
+    float envGain = 0.0f;
+    float velocity = 0.0f;
+    double elapsedSamples = 0.0;
+
+    // Oscillator state (used in Stage 2 synthesis)
+    float oscPhase[6] = {};    // For multi-oscillator voices (hats, ride, crash)
+    float oscPhase2 = 0.0f;   // Secondary oscillator (snare tone)
+
+    void trigger(float vel)
+    {
+        velocity = vel;
+        elapsedSamples = 0.0;
+        phase = Phase::ATTACK;
+        envGain = 0.0f;
+        for (auto& p : oscPhase) p = 0.0f;
+        oscPhase2 = 0.0f;
+    }
+
+    void triggerChoke()
+    {
+        // Fast fade-out for open hat choke - implemented in Stage 2
+        phase = Phase::IDLE;
+        envGain = 0.0f;
+    }
+
+    bool isActive() const { return phase != Phase::IDLE; }
+};
+
+//==============================================================================
+// NineONineAudioProcessor
+//==============================================================================
+class NineONineAudioProcessor : public juce::AudioProcessor
+{
+public:
+    NineONineAudioProcessor();
+    ~NineONineAudioProcessor() override;
+
+    void prepareToPlay(double sampleRate, int samplesPerBlock) override;
+    void releaseResources() override;
+    void processBlock(juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
+
+    juce::AudioProcessorEditor* createEditor() override;
+    bool hasEditor() const override { return true; }
+
+    const juce::String getName() const override { return "NineONine"; }
+
+    // Instrument - accepts MIDI input, produces no MIDI output
+    bool acceptsMidi() const override { return true; }
+    bool producesMidi() const override { return false; }
+    bool isMidiEffect() const override { return false; }
+    double getTailLengthSeconds() const override { return 0.0; }
+
+    int getNumPrograms() override { return 1; }
+    int getCurrentProgram() override { return 0; }
+    void setCurrentProgram(int) override {}
+    const juce::String getProgramName(int) override { return {}; }
+    void changeProgramName(int, const juce::String&) override {}
+
+    void getStateInformation(juce::MemoryBlock& destData) override;
+    void setStateInformation(const void* data, int sizeInBytes) override;
+
+    // APVTS - public so editor can access parameters
+    juce::AudioProcessorValueTreeState parameters;
+
+private:
+    static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
+
+    // 11 drum voices - indexed 0-10
+    // Kick=0, Snare=1, RimShot=2, Clap=3, LowTom=4, MidTom=5, HiTom=6,
+    // ClosedHat=7, OpenHat=8, Ride=9, Crash=10
+    VoiceState voices[11];
+
+    // MIDI note to voice index lookup table (128 entries, -1 = unassigned)
+    // GM drum map: 36=Kick, 38=Snare, 37=RimShot, 39=Clap,
+    //              45=LowTom, 47=MidTom, 50=HiTom,
+    //              42=ClosedHat, 46=OpenHat, 51=Ride, 49=Crash
+    static const int NOTE_TO_VOICE[128];
+
+    // Voice index constants for readability
+    static constexpr int VOICE_KICK       = 0;
+    static constexpr int VOICE_SNARE      = 1;
+    static constexpr int VOICE_RIMSHOT    = 2;
+    static constexpr int VOICE_CLAP       = 3;
+    static constexpr int VOICE_LOW_TOM    = 4;
+    static constexpr int VOICE_MID_TOM    = 5;
+    static constexpr int VOICE_HI_TOM     = 6;
+    static constexpr int VOICE_CLOSED_HAT = 7;
+    static constexpr int VOICE_OPEN_HAT   = 8;
+    static constexpr int VOICE_RIDE       = 9;
+    static constexpr int VOICE_CRASH      = 10;
+
+    double currentSampleRate = 44100.0;
+    int currentBlockSize = 512;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(NineONineAudioProcessor)
+};
