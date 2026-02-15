@@ -363,6 +363,63 @@ void NineONineAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlo
         for (auto& p : voice.oscPhase) p = 0.0f;
         voice.oscPhase2 = 0.0f;
     }
+
+    // -----------------------------------------------------------------------
+    // Phase 3.3: FX Module preparation
+    // -----------------------------------------------------------------------
+
+    // DryWetMixer (stereo spec)
+    juce::dsp::ProcessSpec stereoSpec;
+    stereoSpec.sampleRate       = sampleRate;
+    stereoSpec.maximumBlockSize = static_cast<juce::uint32>(samplesPerBlock);
+    stereoSpec.numChannels      = 2;
+
+    dryWetMixer.prepare(stereoSpec);
+    dryWetMixer.reset();
+
+    // Tube Drive tone filters (mono spec = filterSpec)
+    tubeToneFilterL.prepare(filterSpec);
+    tubeToneFilterR.prepare(filterSpec);
+    auto tubeToneCoeffs = juce::dsp::IIR::Coefficients<float>::makeHighShelf(
+        sampleRate, 4000.0f, 0.707f, 1.0f);
+    tubeToneFilterL.coefficients = tubeToneCoeffs;
+    tubeToneFilterR.coefficients = tubeToneCoeffs;
+    tubeToneFilterL.reset();
+    tubeToneFilterR.reset();
+
+    // JUNO Chorus delay lines
+    chorusDelayL.prepare(filterSpec);
+    chorusDelayL.setMaximumDelayInSamples(8192);
+    chorusDelayL.reset();
+    chorusDelayR.prepare(filterSpec);
+    chorusDelayR.setMaximumDelayInSamples(8192);
+    chorusDelayR.reset();
+    chorusLfoPhase = 0.0f;
+
+    // Slap Delay
+    int slapMaxSamples = static_cast<int>(0.26 * sampleRate) + 1;
+    slapDelayL.prepare(filterSpec);
+    slapDelayL.setMaximumDelayInSamples(slapMaxSamples);
+    slapDelayL.reset();
+    slapDelayR.prepare(filterSpec);
+    slapDelayR.setMaximumDelayInSamples(slapMaxSamples);
+    slapDelayR.reset();
+    slapFeedbackL = 0.0f;
+    slapFeedbackR = 0.0f;
+
+    slapToneFilterL.prepare(filterSpec);
+    slapToneFilterR.prepare(filterSpec);
+    auto slapToneCoeffs = juce::dsp::IIR::Coefficients<float>::makeLowPass(
+        sampleRate, 4000.0f, 0.707f);
+    slapToneFilterL.coefficients = slapToneCoeffs;
+    slapToneFilterR.coefficients = slapToneCoeffs;
+    slapToneFilterL.reset();
+    slapToneFilterR.reset();
+
+    // Reset bit crusher state
+    bitCrusherHoldCounter         = 0;
+    bitCrusherLastValue[0]        = 0.0f;
+    bitCrusherLastValue[1]        = 0.0f;
 }
 
 void NineONineAudioProcessor::releaseResources()
@@ -1110,6 +1167,212 @@ void NineONineAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
         // Advance elapsed samples for active voices only
         for (auto& v : voices)
             if (v.isActive()) v.elapsedSamples += 1.0;
+    }
+
+    // -----------------------------------------------------------------------
+    // 4. FX Module - runs on full block after per-sample voice synthesis
+    // -----------------------------------------------------------------------
+    {
+        // Read FX parameters once
+        const int   fxMode = static_cast<int>(parameters.getRawParameterValue("FXMode")->load());
+        const float fxMix  = parameters.getRawParameterValue("FXMix")->load();
+
+        dryWetMixer.setWetMixProportion(fxMix);
+
+        // Create AudioBlock from the already-written buffer
+        juce::dsp::AudioBlock<float> block(buffer);
+
+        // Capture dry signal before FX processing
+        dryWetMixer.pushDrySamples(block);
+
+        // Apply selected FX mode in-place
+        switch (fxMode)
+        {
+            case 0: applyBitCrusher(buffer); break;
+            case 1: applyTubeDrive(buffer);  break;
+            case 2: applyJunoChorus(buffer); break;
+            case 3: applySlapDelay(buffer);  break;
+            default: break;
+        }
+
+        // Blend dry + wet
+        dryWetMixer.mixWetSamples(block);
+    }
+}
+
+//==============================================================================
+// FX Methods (Phase 3.3)
+//==============================================================================
+
+//------------------------------------------------------------------------------
+// 8-Bit Crusher: drive, bit reduction, and sample-rate reduction (hold)
+//------------------------------------------------------------------------------
+void NineONineAudioProcessor::applyBitCrusher(juce::AudioBuffer<float>& buffer)
+{
+    const float drive     = parameters.getRawParameterValue("FX8_Drive")->load();
+    const float srReduce  = parameters.getRawParameterValue("FX8_SRReduce")->load();
+
+    // FX8_BitDepth is AudioParameterChoice with choices "4".."16" (indices 0-12)
+    // getRawParameterValue returns the choice index as float (0.0 - 12.0)
+    const float bitDepthF = parameters.getRawParameterValue("FX8_BitDepth")->load();
+    const int   bitDepth  = juce::jlimit(4, 16, static_cast<int>(std::round(bitDepthF)) + 4);
+
+    const float inputGain = 1.0f + drive * 4.0f;
+    const float scale     = std::pow(2.0f, static_cast<float>(bitDepth - 1));
+    const int   holdLen   = juce::jmax(1, static_cast<int>(srReduce));
+
+    for (int ch = 0; ch < buffer.getNumChannels(); ++ch)
+    {
+        auto* data = buffer.getWritePointer(ch);
+        int   localCounter = 0;
+        float lastHeld     = 0.0f;
+
+        for (int i = 0; i < buffer.getNumSamples(); ++i)
+        {
+            float driven    = juce::jlimit(-1.0f, 1.0f, data[i] * inputGain);
+            float quantized = std::round(driven * scale) / scale;
+
+            ++localCounter;
+            if (localCounter >= holdLen)
+            {
+                localCounter = 0;
+                lastHeld     = quantized;
+            }
+            data[i] = lastHeld;
+        }
+    }
+}
+
+//------------------------------------------------------------------------------
+// Tube Drive: soft-clip saturation with tone shelf + asymmetric bias
+//------------------------------------------------------------------------------
+void NineONineAudioProcessor::applyTubeDrive(juce::AudioBuffer<float>& buffer)
+{
+    const float drive = parameters.getRawParameterValue("FXTube_Drive")->load();
+    const float tone  = parameters.getRawParameterValue("FXTube_Tone")->load();
+    const float bias  = parameters.getRawParameterValue("FXTube_Bias")->load();
+
+    const float preGain    = 1.0f + drive * 19.0f;
+    const float biasOffset = (bias - 0.5f) * 0.3f;
+    const float normFactor = 1.0f / std::tanh(preGain);
+
+    // Tone: -6dB to +6dB high shelf at 4kHz (tone=0 dark, tone=1 bright)
+    const float shelfGainDB = (tone - 0.5f) * 12.0f;
+    const float shelfGain   = std::pow(10.0f, shelfGainDB / 20.0f);
+    auto toneCoeffs = juce::dsp::IIR::Coefficients<float>::makeHighShelf(
+        currentSampleRate, 4000.0f, 0.707f, shelfGain);
+    tubeToneFilterL.coefficients = toneCoeffs;
+    tubeToneFilterR.coefficients = toneCoeffs;
+
+    auto* dataL = buffer.getWritePointer(0);
+    auto* dataR = (buffer.getNumChannels() > 1) ? buffer.getWritePointer(1) : dataL;
+
+    for (int i = 0; i < buffer.getNumSamples(); ++i)
+    {
+        // Left channel
+        float drivenL  = dataL[i] * preGain + biasOffset;
+        float clippedL = std::tanh(drivenL) * normFactor;
+        dataL[i]       = tubeToneFilterL.processSample(clippedL);
+
+        // Right channel
+        float drivenR  = dataR[i] * preGain + biasOffset;
+        float clippedR = std::tanh(drivenR) * normFactor;
+        dataR[i]       = tubeToneFilterR.processSample(clippedR);
+    }
+}
+
+//------------------------------------------------------------------------------
+// JUNO Chorus: BBD-style LFO-modulated delay chorus (Mode I + II)
+//------------------------------------------------------------------------------
+void NineONineAudioProcessor::applyJunoChorus(juce::AudioBuffer<float>& buffer)
+{
+    const float rate  = parameters.getRawParameterValue("FXChorus_Rate")->load();
+    const float depth = parameters.getRawParameterValue("FXChorus_Depth")->load();
+
+    // FXChorus_Mode is AudioParameterChoice (0=JUNO-I, 1=JUNO-II)
+    const float modeF = parameters.getRawParameterValue("FXChorus_Mode")->load();
+    const int   mode  = static_cast<int>(std::round(modeF));
+
+    auto* dataL = buffer.getWritePointer(0);
+    auto* dataR = (buffer.getNumChannels() > 1) ? buffer.getWritePointer(1) : dataL;
+
+    const float sampleRateF = static_cast<float>(currentSampleRate);
+    const float lfoInc      = rate / sampleRateF;
+    const float baseDelay   = 0.006f * sampleRateF;   // 6ms centre
+    const float modRange    = 0.003f * sampleRateF;   // ±3ms
+
+    for (int i = 0; i < buffer.getNumSamples(); ++i)
+    {
+        // Advance LFO
+        chorusLfoPhase += lfoInc;
+        if (chorusLfoPhase >= 1.0f) chorusLfoPhase -= 1.0f;
+
+        float lfo1 = std::sin(chorusLfoPhase * juce::MathConstants<float>::twoPi);
+        // Mode 0: anti-phase (stereo spread); Mode 1: slightly detuned second LFO
+        float lfo2 = (mode == 0)
+            ? -lfo1
+            : std::sin(chorusLfoPhase * juce::MathConstants<float>::twoPi * 1.18f
+                       + juce::MathConstants<float>::pi);
+
+        float delayL = juce::jlimit(1.0f, 8191.0f, baseDelay + depth * modRange * lfo1);
+        float delayR = juce::jlimit(1.0f, 8191.0f, baseDelay + depth * modRange * lfo2);
+
+        // Mono mix into BBD input
+        float monoIn = (dataL[i] + dataR[i]) * 0.5f;
+
+        chorusDelayL.pushSample(0, monoIn);
+        chorusDelayR.pushSample(0, monoIn);
+
+        chorusDelayL.setDelay(delayL);
+        chorusDelayR.setDelay(delayR);
+
+        dataL[i] = chorusDelayL.popSample(0);
+        dataR[i] = chorusDelayR.popSample(0);
+    }
+}
+
+//------------------------------------------------------------------------------
+// Slap Delay: short feedback delay with low-pass tone filter on feedback path
+//------------------------------------------------------------------------------
+void NineONineAudioProcessor::applySlapDelay(juce::AudioBuffer<float>& buffer)
+{
+    const float delayTime = parameters.getRawParameterValue("FXSlap_Time")->load();
+    const float feedback  = parameters.getRawParameterValue("FXSlap_Feedback")->load();
+    const float tone      = parameters.getRawParameterValue("FXSlap_Tone")->load();
+
+    // Tone: 500Hz + tone * 7500Hz cutoff range
+    const float cutoff = 500.0f + tone * 7500.0f;
+    auto toneCoeffs = juce::dsp::IIR::Coefficients<float>::makeLowPass(
+        currentSampleRate, cutoff, 0.707f);
+    slapToneFilterL.coefficients = toneCoeffs;
+    slapToneFilterR.coefficients = toneCoeffs;
+
+    const int   delaySamples = juce::jmax(1, static_cast<int>(delayTime * currentSampleRate));
+    const float delayF       = static_cast<float>(delaySamples);
+
+    slapDelayL.setDelay(delayF);
+    slapDelayR.setDelay(delayF);
+
+    auto* dataL = buffer.getWritePointer(0);
+    auto* dataR = (buffer.getNumChannels() > 1) ? buffer.getWritePointer(1) : dataL;
+
+    for (int i = 0; i < buffer.getNumSamples(); ++i)
+    {
+        // Write dry + feedback into delay line
+        slapDelayL.pushSample(0, dataL[i] + slapFeedbackL);
+        slapDelayR.pushSample(0, dataR[i] + slapFeedbackR);
+
+        // Read delayed output
+        float delayOutL = slapDelayL.popSample(0);
+        float delayOutR = slapDelayR.popSample(0);
+
+        // Apply tone filter to feedback path
+        slapFeedbackL = slapToneFilterL.processSample(delayOutL) * feedback;
+        slapFeedbackR = slapToneFilterR.processSample(delayOutR) * feedback;
+
+        // Output = delayed signal (dry/wet blend handled by DryWetMixer)
+        dataL[i] = delayOutL;
+        dataR[i] = delayOutR;
     }
 }
 

@@ -128,5 +128,39 @@ private:
     // PRNG for noise generation (white noise for kick click, snare noise, etc.)
     juce::Random noise;
 
+    // -----------------------------------------------------------------------
+    // FX Module (Phase 3.3)
+    // -----------------------------------------------------------------------
+
+    // Dry/wet blending for all FX modes
+    juce::dsp::DryWetMixer<float> dryWetMixer;
+
+    // 8-Bit Crusher state (custom, no JUCE class needed)
+    int   bitCrusherHoldCounter = 0;
+    float bitCrusherLastValue[2] = { 0.0f, 0.0f };  // L and R held values
+
+    // Tube Drive: tanh saturation + IIR tone shelf post-saturation
+    juce::dsp::IIR::Filter<float> tubeToneFilterL;
+    juce::dsp::IIR::Filter<float> tubeToneFilterR;
+
+    // JUNO Chorus: BBD-style delay lines with LFO modulation
+    juce::dsp::DelayLine<float, juce::dsp::DelayLineInterpolationTypes::Lagrange3rd> chorusDelayL { 8192 };
+    juce::dsp::DelayLine<float, juce::dsp::DelayLineInterpolationTypes::Lagrange3rd> chorusDelayR { 8192 };
+    float chorusLfoPhase = 0.0f;
+
+    // Slap Delay: circular buffer delay with feedback and tone filter
+    juce::dsp::DelayLine<float, juce::dsp::DelayLineInterpolationTypes::Linear> slapDelayL { 48000 };
+    juce::dsp::DelayLine<float, juce::dsp::DelayLineInterpolationTypes::Linear> slapDelayR { 48000 };
+    float slapFeedbackL = 0.0f;
+    float slapFeedbackR = 0.0f;
+    juce::dsp::IIR::Filter<float> slapToneFilterL;
+    juce::dsp::IIR::Filter<float> slapToneFilterR;
+
+    // FX helper methods
+    void applyBitCrusher(juce::AudioBuffer<float>& buffer);
+    void applyTubeDrive(juce::AudioBuffer<float>& buffer);
+    void applyJunoChorus(juce::AudioBuffer<float>& buffer);
+    void applySlapDelay(juce::AudioBuffer<float>& buffer);
+
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(NineONineAudioProcessor)
 };
