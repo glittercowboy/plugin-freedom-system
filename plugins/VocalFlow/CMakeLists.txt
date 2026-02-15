@@ -10,6 +10,15 @@ juce_add_plugin(VocalFlow
     NEEDS_WEB_BROWSER TRUE
 )
 
+# WebView UI Resources — embed all UI files into plugin binary
+# MUST come before target_sources so the UIResources target exists when linked
+juce_add_binary_data(VocalFlow_UIResources
+    SOURCES
+        Source/ui/public/index.html
+        Source/ui/public/js/juce/index.js
+        Source/ui/public/js/juce/check_native_interop.js
+)
+
 # Source files
 target_sources(VocalFlow
     PRIVATE
@@ -26,6 +35,7 @@ target_include_directories(VocalFlow
 # Required JUCE modules
 target_link_libraries(VocalFlow
     PRIVATE
+        VocalFlow_UIResources
         juce::juce_audio_basics
         juce::juce_audio_devices
         juce::juce_audio_formats
@@ -45,31 +55,13 @@ target_link_libraries(VocalFlow
         juce::juce_recommended_warning_flags
 )
 
-# CRITICAL: Generate JuceHeader.h - must come after target_link_libraries (JUCE 8 requirement)
+# CRITICAL: Generate JuceHeader.h — must come after target_link_libraries (JUCE 8 requirement)
 juce_generate_juce_header(VocalFlow)
-
-# WebView UI Resources (uncommented by gui-agent when WebView UI is integrated)
-# juce_add_binary_data(VocalFlow_UIResources
-#     SOURCES
-#         Source/ui/public/index.html
-#         Source/ui/public/js/juce/index.js
-#         Source/ui/public/js/juce/check_native_interop.js
-# )
-#
-# target_link_libraries(VocalFlow
-#     PRIVATE
-#         VocalFlow_UIResources
-# )
 
 # Compile definitions
 target_compile_definitions(VocalFlow
     PUBLIC
         JUCE_VST3_CAN_REPLACE_VST2=0
+        JUCE_WEB_BROWSER=1
+        JUCE_USE_CURL=0
 )
-
-# WebView support (uncommented by gui-agent when WebView UI is integrated)
-# target_compile_definitions(VocalFlow
-#     PUBLIC
-#         JUCE_WEB_BROWSER=1
-#         JUCE_USE_CURL=0
-# )

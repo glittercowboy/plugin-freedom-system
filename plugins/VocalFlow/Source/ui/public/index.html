@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VocalFlow</title>
+    <style>
+        /* ====================================================================
+           CRITICAL CSS CONSTRAINTS
+           ==================================================================== */
+
+        /* Use 100%, NOT 100vh — viewport units break first render in JUCE WebView */
+        html, body {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        /* ====================================================================
+           NATIVE APPLICATION FEEL
+           ==================================================================== */
+
+        body {
+            user-select: none;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            -webkit-touch-callout: none;
+            cursor: default;
+            -webkit-tap-highlight-color: transparent;
+
+            background: #1a1a1a;
+            color: #ffffff;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+                         "Helvetica Neue", Arial, sans-serif;
+
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+
+            box-sizing: border-box;
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        /* ====================================================================
+           PLUGIN HEADER
+           ==================================================================== */
+
+        .plugin-header {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+
+        .plugin-name {
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 0.25em;
+            text-transform: uppercase;
+            color: #4a9eff;
+        }
+
+        .plugin-tagline {
+            font-size: 10px;
+            font-weight: 400;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: #555555;
+            margin-top: 3px;
+        }
+
+        /* ====================================================================
+           SIGNAL CHAIN LAYOUT
+           ==================================================================== */
+
+        .controls-container {
+            display: flex;
+            flex-direction: row;
+            gap: 32px;
+            align-items: center;
+        }
+
+        /* Arrow connector between knobs */
+        .chain-arrow {
+            width: 16px;
+            height: 2px;
+            background: #333333;
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .chain-arrow::after {
+            content: "";
+            position: absolute;
+            right: -1px;
+            top: -4px;
+            border-left: 6px solid #333333;
+            border-top: 5px solid transparent;
+            border-bottom: 5px solid transparent;
+        }
+
+        /* ====================================================================
+           KNOB COMPONENT
+           ==================================================================== */
+
+        .knob-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .knob-label {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.18em;
+            color: #666666;
+        }
+
+        .knob-wrapper {
+            position: relative;
+            width: 100px;
+            height: 100px;
+        }
+
+        .knob-canvas {
+            cursor: pointer;
+            display: block;
+        }
+
+        .knob-value {
+            font-size: 13px;
+            font-weight: 600;
+            color: #cccccc;
+            text-align: center;
+            min-width: 60px;
+            font-variant-numeric: tabular-nums;
+        }
+    </style>
+</head>
+<body>
+    <div class="plugin-header">
+        <div class="plugin-name">VocalFlow</div>
+        <div class="plugin-tagline">Vocal Macro Chain</div>
+    </div>
+
+    <div class="controls-container">
+        <!-- Smoothe knob -->
+        <div class="knob-container">
+            <div class="knob-label">Smoothe</div>
+            <div class="knob-wrapper">
+                <canvas class="knob-canvas" id="smoothe-knob" width="100" height="100"></canvas>
+            </div>
+            <div class="knob-value" id="smoothe-value">30%</div>
+        </div>
+
+        <div class="chain-arrow"></div>
+
+        <!-- Upward Comp knob -->
+        <div class="knob-container">
+            <div class="knob-label">Upward Comp</div>
+            <div class="knob-wrapper">
+                <canvas class="knob-canvas" id="upcomp-knob" width="100" height="100"></canvas>
+            </div>
+            <div class="knob-value" id="upcomp-value">30%</div>
+        </div>
+
+        <div class="chain-arrow"></div>
+
+        <!-- Drive knob -->
+        <div class="knob-container">
+            <div class="knob-label">Drive</div>
+            <div class="knob-wrapper">
+                <canvas class="knob-canvas" id="drive-knob" width="100" height="100"></canvas>
+            </div>
+            <div class="knob-value" id="drive-value">50%</div>
+        </div>
+
+        <div class="chain-arrow"></div>
+
+        <!-- Room knob -->
+        <div class="knob-container">
+            <div class="knob-label">Room</div>
+            <div class="knob-wrapper">
+                <canvas class="knob-canvas" id="room-knob" width="100" height="100"></canvas>
+            </div>
+            <div class="knob-value" id="room-value">20%</div>
+        </div>
+    </div>
+
+    <script type="module">
+        // ====================================================================
+        // JUCE FRONTEND LIBRARY IMPORT (ES6 module — Pattern #21)
+        // ====================================================================
+
+        import { getSliderState } from './js/juce/index.js';
+
+        // ====================================================================
+        // NATIVE APPLICATION FEEL
+        // ====================================================================
+
+        document.addEventListener("contextmenu", (e) => {
+            e.preventDefault();
+            return false;
+        });
+
+        document.addEventListener("dragstart", (e) => {
+            e.preventDefault();
+        });
+
+        // ====================================================================
+        // ERROR HANDLING
+        // ====================================================================
+
+        window.addEventListener("error", (e) => {
+            console.error("JavaScript error:", e.message, e.filename, e.lineno);
+        });
+
+        window.addEventListener("unhandledrejection", (e) => {
+            console.error("Unhandled promise rejection:", e.reason);
+        });
+
+        // ====================================================================
+        // ROTARY KNOB IMPLEMENTATION
+        // ====================================================================
+
+        class RotaryKnob {
+            constructor(canvas, valueDisplay, paramState) {
+                this.canvas = canvas;
+                this.ctx = canvas.getContext("2d");
+                this.valueDisplay = valueDisplay;
+                this.paramState = paramState;
+
+                this.isDragging = false;
+                this.lastY = 0;  // Pattern #16: use lastY (delta-based), NOT startY
+
+                this.setupEventListeners();
+                this.render();
+                this.updateValueDisplay();
+            }
+
+            setupEventListeners() {
+                // Mousedown — start drag, store lastY
+                this.canvas.addEventListener("mousedown", (e) => {
+                    this.isDragging = true;
+                    this.lastY = e.clientY;  // Pattern #16: store current position
+                    this.paramState.sliderDragStarted();
+                    this.canvas.style.cursor = "grabbing";
+                    e.preventDefault();
+                });
+
+                // Mousemove — delta from lastY frame (Pattern #16)
+                document.addEventListener("mousemove", (e) => {
+                    if (!this.isDragging) return;
+
+                    const deltaY = this.lastY - e.clientY;  // Distance since LAST FRAME
+                    this.lastY = e.clientY;                  // Update for next frame
+
+                    const sensitivity = 0.005;
+                    const currentValue = this.paramState.getNormalisedValue();
+                    const newValue = Math.max(0, Math.min(1, currentValue + deltaY * sensitivity));
+
+                    this.paramState.setNormalisedValue(newValue);
+                    this.render();
+                    this.updateValueDisplay();
+                });
+
+                // Mouseup — end drag
+                document.addEventListener("mouseup", () => {
+                    if (this.isDragging) {
+                        this.isDragging = false;
+                        this.canvas.style.cursor = "pointer";
+                        this.paramState.sliderDragEnded();
+                    }
+                });
+
+                // valueChangedEvent — NO parameters (Pattern #15)
+                // Read value INSIDE callback via getNormalisedValue()
+                this.paramState.valueChangedEvent.addListener(() => {
+                    this.render();
+                    this.updateValueDisplay();
+                });
+            }
+
+            render() {
+                const ctx = this.ctx;
+                const w = this.canvas.width;
+                const h = this.canvas.height;
+                const cx = w / 2;
+                const cy = h / 2;
+                const radius = 36;
+
+                ctx.clearRect(0, 0, w, h);
+
+                const normValue = this.paramState.getNormalisedValue();
+
+                // Arc sweep: 135 degrees on left to 45 degrees on right (270 total)
+                const startAngle = (135 * Math.PI) / 180;
+                const endAngle   = (45  * Math.PI) / 180;
+                const totalSweep = endAngle - startAngle + 2 * Math.PI;
+                const currentAngle = startAngle + normValue * totalSweep;
+
+                // Track (background arc)
+                ctx.beginPath();
+                ctx.arc(cx, cy, radius, startAngle, startAngle + totalSweep);
+                ctx.strokeStyle = "#2a2a2a";
+                ctx.lineWidth = 6;
+                ctx.lineCap = "round";
+                ctx.stroke();
+
+                // Value arc
+                ctx.beginPath();
+                ctx.arc(cx, cy, radius, startAngle, currentAngle);
+                ctx.strokeStyle = "#4a9eff";
+                ctx.lineWidth = 6;
+                ctx.lineCap = "round";
+                ctx.stroke();
+
+                // Center fill
+                ctx.beginPath();
+                ctx.arc(cx, cy, 26, 0, 2 * Math.PI);
+                ctx.fillStyle = "#2a2a2a";
+                ctx.fill();
+
+                // Indicator dot on rim
+                const dotX = cx + Math.cos(currentAngle) * radius;
+                const dotY = cy + Math.sin(currentAngle) * radius;
+
+                ctx.beginPath();
+                ctx.arc(dotX, dotY, 3, 0, 2 * Math.PI);
+                ctx.fillStyle = "#ffffff";
+                ctx.fill();
+            }
+
+            updateValueDisplay() {
+                if (!this.valueDisplay) return;
+                const pct = Math.round(this.paramState.getNormalisedValue() * 100);
+                this.valueDisplay.textContent = pct + "%";
+            }
+        }
+
+        // ====================================================================
+        // PARAMETER BINDING
+        // ====================================================================
+
+        if (!window.__JUCE__) {
+            console.error("JUCE backend not available");
+        }
+
+        console.log("VocalFlow UI loading, JUCE backend:", window.__JUCE__?.backend);
+
+        // Get parameter states from C++ via JUCE relay (Pattern #21 - getSliderState)
+        const smootheState = getSliderState("SMOOTHE");
+        const upcompState  = getSliderState("UPCOMP");
+        const driveState   = getSliderState("DRIVE");
+        const roomState    = getSliderState("ROOM");
+
+        // Create knob instances
+        const smootheKnob = new RotaryKnob(
+            document.getElementById("smoothe-knob"),
+            document.getElementById("smoothe-value"),
+            smootheState
+        );
+
+        const upcompKnob = new RotaryKnob(
+            document.getElementById("upcomp-knob"),
+            document.getElementById("upcomp-value"),
+            upcompState
+        );
+
+        const driveKnob = new RotaryKnob(
+            document.getElementById("drive-knob"),
+            document.getElementById("drive-value"),
+            driveState
+        );
+
+        const roomKnob = new RotaryKnob(
+            document.getElementById("room-knob"),
+            document.getElementById("room-value"),
+            roomState
+        );
+
+        console.log("VocalFlow UI initialized — 4 parameters bound");
+    </script>
+</body>
+</html>
