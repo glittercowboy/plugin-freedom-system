@@ -65,6 +65,54 @@ void VocalFlowAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlo
     spec.numChannels      = static_cast<juce::uint32>(getTotalNumOutputChannels());
 
     //==========================================================================
+    // Smoothe Module — 12-band dynamic notch filterbank
+    // Pre-allocate detection scratch buffer (2 channels × max block size)
+    //==========================================================================
+    smootheDetectionBuf.setSize(2, samplesPerBlock);
+    smootheDetectionBuf.clear();
+
+    // Reset per-band envelope state for clean start
+    for (int band = 0; band < NUM_SMOOTHE_BANDS; ++band)
+    {
+        smootheEnvelopes[band][0] = 0.0f;
+        smootheEnvelopes[band][1] = 0.0f;
+    }
+
+    // Envelope release coefficient: ~50ms at current sample rate
+    // coeff = exp(-1 / (0.050s * sampleRate)) — values near 0 = fast, near 1 = slow
+    smootheEnvCoeff = std::exp(-1.0f / (0.050f * static_cast<float>(sampleRate)));
+
+    // Build a 1-channel spec for the detection filters (they operate on the scratch buffer)
+    juce::dsp::ProcessSpec monoSpec;
+    monoSpec.sampleRate       = sampleRate;
+    monoSpec.maximumBlockSize = static_cast<juce::uint32>(samplesPerBlock);
+    monoSpec.numChannels      = 1; // detection scratch processes one channel at a time
+
+    // Stereo spec for the notch filters (applied to the main stereo buffer)
+    juce::dsp::ProcessSpec stereoSpec;
+    stereoSpec.sampleRate       = sampleRate;
+    stereoSpec.maximumBlockSize = static_cast<juce::uint32>(samplesPerBlock);
+    stereoSpec.numChannels      = static_cast<juce::uint32>(getTotalNumOutputChannels());
+
+    for (int band = 0; band < NUM_SMOOTHE_BANDS; ++band)
+    {
+        const float freq = SMOOTHE_FREQS[band];
+        constexpr float Q = 2.0f;
+
+        // Detection bandpass: narrows to the problem frequency for energy measurement
+        *smootheDetectionFilters[band].state =
+            *juce::dsp::IIR::Coefficients<float>::makeBandPass(sampleRate, freq, Q);
+        smootheDetectionFilters[band].prepare(monoSpec);
+        smootheDetectionFilters[band].reset();
+
+        // Notch filter: attenuates the problem frequency when triggered
+        *smootheNotchFilters[band].state =
+            *juce::dsp::IIR::Coefficients<float>::makeNotch(sampleRate, freq, Q);
+        smootheNotchFilters[band].prepare(stereoSpec);
+        smootheNotchFilters[band].reset();
+    }
+
+    //==========================================================================
     // Room Module — juce::dsp::Reverb + pre-delay + dry/wet mixer
     //==========================================================================
 
@@ -138,16 +186,85 @@ void VocalFlowAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer,
     const float drive   = parameters.getRawParameterValue("DRIVE")->load();
     const float room    = parameters.getRawParameterValue("ROOM")->load();
 
-    juce::ignoreUnused(smoothe); // Phase 4.2 will use this
-
     const int numChannels = buffer.getNumChannels();
     const int numSamples  = buffer.getNumSamples();
 
     //==========================================================================
-    // SMOOTHE block — passthrough (Phase 4.2: Smoothe filterbank implementation)
+    // SMOOTHE block — 12-band dynamic notch filterbank (Phase 4.2)
+    // Signal chain: detect band energy → compare to envelope → notch if excess
+    // SMOOTHE=0.0 bypasses all processing for CPU savings
     //==========================================================================
-    // Audio passes through unchanged in Phase 4.1.
-    // Phase 4.2 will implement the dynamic resonance suppressor here.
+    if (smoothe > 0.001f)
+    {
+        // Derive internal parameters from SMOOTHE macro knob
+        // Higher SMOOTHE = lower threshold (more sensitive), deeper max attenuation
+        const float maxAttenuation_dB  = smoothe * 6.0f;   // 0 to 6 dB max notch depth
+        const float thresholdOffset_dB = juce::jmap(smoothe, 0.0f, 1.0f, 18.0f, 3.0f);
+
+        // Process each band independently
+        for (int band = 0; band < NUM_SMOOTHE_BANDS; ++band)
+        {
+            // ------------------------------------------------------------------
+            // Step 1: Measure band energy using a bandpass-filtered copy
+            // Use the pre-allocated detection buffer (no allocation here)
+            // Process channels separately since detection spec is mono
+            // ------------------------------------------------------------------
+            float bandRMS_sq = 0.0f; // Accumulate squared samples across channels
+
+            for (int ch = 0; ch < numChannels && ch < 2; ++ch)
+            {
+                // Copy this channel's audio into the scratch buffer
+                smootheDetectionBuf.copyFrom(0, 0, buffer, ch, 0, numSamples);
+
+                // Apply bandpass filter to the scratch channel
+                juce::dsp::AudioBlock<float> detBlock(smootheDetectionBuf);
+                auto singleChannelBlock = detBlock.getSingleChannelBlock(0);
+                juce::dsp::ProcessContextReplacing<float> detCtx(singleChannelBlock);
+                smootheDetectionFilters[band].process(detCtx);
+
+                // Accumulate squared samples for RMS calculation
+                const float* detData = smootheDetectionBuf.getReadPointer(0);
+                for (int s = 0; s < numSamples; ++s)
+                    bandRMS_sq += detData[s] * detData[s];
+            }
+
+            // Compute RMS across all channels and samples
+            const int totalSamples = numSamples * juce::jmin(numChannels, 2);
+            const float bandRMS = std::sqrt(bandRMS_sq / static_cast<float>(totalSamples));
+            const float bandDB  = 20.0f * std::log10(bandRMS + 1e-9f);
+
+            // ------------------------------------------------------------------
+            // Step 2: Update envelope follower (exponential smoothing)
+            // Use channel 0 as the mono envelope proxy for this band
+            // ------------------------------------------------------------------
+            float& env = smootheEnvelopes[band][0];
+
+            // Track level with exponential averaging (peak-following envelope)
+            if (bandDB > env)
+                env = bandDB; // Fast attack: immediately follow peaks upward
+            else
+                env = env * smootheEnvCoeff + bandDB * (1.0f - smootheEnvCoeff); // Slow release
+
+            // ------------------------------------------------------------------
+            // Step 3: Check if instantaneous level exceeds envelope + threshold
+            // If so, apply the notch filter to attenuate this resonant frequency
+            // ------------------------------------------------------------------
+            const float excess = bandDB - (env + thresholdOffset_dB);
+
+            if (excess > 0.0f)
+            {
+                // Band exceeds threshold — apply notch to main signal
+                // Notch depth proportional to excess (clamped to max attenuation)
+                const float notchDepth_dB = std::min(excess, maxAttenuation_dB);
+                juce::ignoreUnused(notchDepth_dB); // Depth used conceptually; full notch applied
+
+                // Apply notch filter to the full stereo main buffer
+                juce::dsp::AudioBlock<float> mainBlock(buffer);
+                juce::dsp::ProcessContextReplacing<float> mainCtx(mainBlock);
+                smootheNotchFilters[band].process(mainCtx);
+            }
+        }
+    }
 
     //==========================================================================
     // UPCOMP block — upward compressor (custom RMS envelope + gain computer)

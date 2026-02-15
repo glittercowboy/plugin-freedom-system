@@ -48,6 +48,38 @@ private:
     // DSP spec (set once in prepareToPlay, used by all components)
     juce::dsp::ProcessSpec spec;
 
+    //==============================================================================
+    // Smoothe Module — 12-band dynamic notch filterbank
+    //==============================================================================
+
+    static constexpr int NUM_SMOOTHE_BANDS = 12;
+
+    // Fixed vocal problem frequencies for the filterbank (Hz)
+    static constexpr float SMOOTHE_FREQS[NUM_SMOOTHE_BANDS] = {
+        250.f, 315.f, 400.f, 800.f, 1000.f, 1600.f,
+        2500.f, 3150.f, 4000.f, 5000.f, 6300.f, 8000.f
+    };
+
+    // ProcessorDuplicator wraps a mono IIR filter for stereo operation
+    using FilterType = juce::dsp::IIR::Filter<float>;
+    using FilterCoeffs = juce::dsp::IIR::Coefficients<float>;
+    using FilterDup = juce::dsp::ProcessorDuplicator<FilterType, FilterCoeffs>;
+
+    // Per-band bandpass filters (for detecting signal energy at each frequency)
+    std::array<FilterDup, NUM_SMOOTHE_BANDS> smootheDetectionFilters;
+
+    // Per-band notch filters applied to the main signal when resonance detected
+    std::array<FilterDup, NUM_SMOOTHE_BANDS> smootheNotchFilters;
+
+    // Per-band, per-channel RMS envelope state — [band][channel]
+    float smootheEnvelopes[NUM_SMOOTHE_BANDS][2] = {};
+
+    // Exponential release coefficient for envelope follower (~50ms release)
+    float smootheEnvCoeff = 0.999f;
+
+    // Pre-allocated scratch buffer for detection (bandpass copies) — no alloc in processBlock
+    juce::AudioBuffer<float> smootheDetectionBuf;
+
     // Room Module: juce::dsp::Reverb + pre-delay line + dry/wet mixer
     juce::dsp::Reverb reverb;
     juce::dsp::DelayLine<float, juce::dsp::DelayLineInterpolationTypes::Linear> preDelay { 48000 }; // 48k max headroom (resized in prepareToPlay)
