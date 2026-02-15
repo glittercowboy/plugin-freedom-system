@@ -6,7 +6,7 @@ set(CMAKE_OSX_DEPLOYMENT_TARGET "10.13" CACHE STRING "Minimum macOS deployment v
 project(JUCEPlugins VERSION 1.0.0)
 
 # Add JUCE once at root
-add_subdirectory(/Applications/JUCE JUCE)
+add_subdirectory(/Users/benlopez/JUCE JUCE)
 
 # Auto-discover plugins
 file(GLOB PLUGIN_DIRS "${CMAKE_CURRENT_SOURCE_DIR}/plugins/*")
