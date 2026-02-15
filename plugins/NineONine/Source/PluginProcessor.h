@@ -111,6 +111,20 @@ private:
     // ClosedHat: highpass filter for metallic character (7kHz)
     juce::dsp::IIR::Filter<float> closedHatFilter;
 
+    // DSP Components added in Phase 3.2
+    // RimShot: bandpass filter (1.2kHz, Q=4.0)
+    juce::dsp::IIR::Filter<float> rimShotFilter;
+    // Clap: bandpass filter (1.2kHz, Q=2.0) - 4 instances for 4 burst stages
+    juce::dsp::IIR::Filter<float> clapFilter[4];
+    // OpenHat: highpass filter (7kHz) - same cutoff as ClosedHat
+    juce::dsp::IIR::Filter<float> openHatFilter;
+    // Ride: highpass (5kHz) + bandpass (9kHz) for metallic ping
+    juce::dsp::IIR::Filter<float> rideHpFilter;
+    juce::dsp::IIR::Filter<float> rideBpFilter;
+    // Crash: highpass (4kHz) + bandpass (8kHz) for cymbal wash
+    juce::dsp::IIR::Filter<float> crashHpFilter;
+    juce::dsp::IIR::Filter<float> crashBpFilter;
+
     // PRNG for noise generation (white noise for kick click, snare noise, etc.)
     juce::Random noise;
 

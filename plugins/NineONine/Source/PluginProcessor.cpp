@@ -306,6 +306,53 @@ void NineONineAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlo
         sampleRate, 7000.0f, 0.707f);
     closedHatFilter.reset();
 
+    // Phase 3.2 filter initialization
+
+    // RimShot bandpass: 1.2kHz, Q=4.0 (tight bandpass for "crack" character)
+    rimShotFilter.prepare(filterSpec);
+    rimShotFilter.coefficients = juce::dsp::IIR::Coefficients<float>::makeBandPass(
+        sampleRate, 1200.0f, 4.0f);
+    rimShotFilter.reset();
+
+    // Clap bandpass: 1.2kHz, Q=2.0 - 4 instances for sequential noise bursts
+    for (auto& f : clapFilter)
+    {
+        f.prepare(filterSpec);
+        f.coefficients = juce::dsp::IIR::Coefficients<float>::makeBandPass(
+            sampleRate, 1200.0f, 2.0f);
+        f.reset();
+    }
+
+    // OpenHat highpass: 7kHz, Q=0.707 (same cutoff as ClosedHat, longer decay)
+    openHatFilter.prepare(filterSpec);
+    openHatFilter.coefficients = juce::dsp::IIR::Coefficients<float>::makeHighPass(
+        sampleRate, 7000.0f, 0.707f);
+    openHatFilter.reset();
+
+    // Ride HPF: 5kHz for base metallic content
+    rideHpFilter.prepare(filterSpec);
+    rideHpFilter.coefficients = juce::dsp::IIR::Coefficients<float>::makeHighPass(
+        sampleRate, 5000.0f, 0.707f);
+    rideHpFilter.reset();
+
+    // Ride BPF: 9kHz for "ping" resonance
+    rideBpFilter.prepare(filterSpec);
+    rideBpFilter.coefficients = juce::dsp::IIR::Coefficients<float>::makeBandPass(
+        sampleRate, 9000.0f, 2.0f);
+    rideBpFilter.reset();
+
+    // Crash HPF: 4kHz for cymbal wash
+    crashHpFilter.prepare(filterSpec);
+    crashHpFilter.coefficients = juce::dsp::IIR::Coefficients<float>::makeHighPass(
+        sampleRate, 4000.0f, 0.707f);
+    crashHpFilter.reset();
+
+    // Crash BPF: 8kHz for shimmer
+    crashBpFilter.prepare(filterSpec);
+    crashBpFilter.coefficients = juce::dsp::IIR::Coefficients<float>::makeBandPass(
+        sampleRate, 8000.0f, 2.0f);
+    crashBpFilter.reset();
+
     // Reset all voices to IDLE state
     for (auto& voice : voices)
     {
@@ -325,7 +372,7 @@ void NineONineAudioProcessor::releaseResources()
 }
 
 //==============================================================================
-// processBlock - Stage 2 Phase 3.1: Kick, Snare, ClosedHat synthesis
+// processBlock - Stage 2 Phase 3.2: Full 11-voice kit synthesis
 //==============================================================================
 void NineONineAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages)
 {
@@ -390,13 +437,76 @@ void NineONineAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
     const float hatAttack   = parameters.getRawParameterValue("V7_Attack")->load();
     const float hatDecay    = parameters.getRawParameterValue("V7_Decay")->load();
 
+    // OpenHat (Voice 8) parameters
+    const float openHatLevel  = parameters.getRawParameterValue("V8_Level")->load();
+    const float openHatPan    = parameters.getRawParameterValue("V8_Pan")->load();
+    const float openHatTune   = parameters.getRawParameterValue("V8_Tune")->load();
+    const float openHatAttack = parameters.getRawParameterValue("V8_Attack")->load();
+    const float openHatDecay  = parameters.getRawParameterValue("V8_Decay")->load();
+
+    // RimShot (Voice 2) parameters
+    const float rimLevel  = parameters.getRawParameterValue("V2_Level")->load();
+    const float rimPan    = parameters.getRawParameterValue("V2_Pan")->load();
+    const float rimTune   = parameters.getRawParameterValue("V2_Tune")->load();
+    const float rimAttack = parameters.getRawParameterValue("V2_Attack")->load();
+    const float rimDecay  = parameters.getRawParameterValue("V2_Decay")->load();
+
+    // Clap (Voice 3) parameters
+    const float clapLevel  = parameters.getRawParameterValue("V3_Level")->load();
+    const float clapPan    = parameters.getRawParameterValue("V3_Pan")->load();
+    // V3_Tune unused for clap (noise-based, no pitch)
+    const float clapAttack = parameters.getRawParameterValue("V3_Attack")->load();
+    const float clapDecay  = parameters.getRawParameterValue("V3_Decay")->load();
+
+    // LowTom (Voice 4) parameters
+    const float lowTomLevel  = parameters.getRawParameterValue("V4_Level")->load();
+    const float lowTomPan    = parameters.getRawParameterValue("V4_Pan")->load();
+    const float lowTomTune   = parameters.getRawParameterValue("V4_Tune")->load();
+    const float lowTomAttack = parameters.getRawParameterValue("V4_Attack")->load();
+    const float lowTomDecay  = parameters.getRawParameterValue("V4_Decay")->load();
+
+    // MidTom (Voice 5) parameters
+    const float midTomLevel  = parameters.getRawParameterValue("V5_Level")->load();
+    const float midTomPan    = parameters.getRawParameterValue("V5_Pan")->load();
+    const float midTomTune   = parameters.getRawParameterValue("V5_Tune")->load();
+    const float midTomAttack = parameters.getRawParameterValue("V5_Attack")->load();
+    const float midTomDecay  = parameters.getRawParameterValue("V5_Decay")->load();
+
+    // HiTom (Voice 6) parameters
+    const float hiTomLevel  = parameters.getRawParameterValue("V6_Level")->load();
+    const float hiTomPan    = parameters.getRawParameterValue("V6_Pan")->load();
+    const float hiTomTune   = parameters.getRawParameterValue("V6_Tune")->load();
+    const float hiTomAttack = parameters.getRawParameterValue("V6_Attack")->load();
+    const float hiTomDecay  = parameters.getRawParameterValue("V6_Decay")->load();
+
+    // Ride (Voice 9) parameters
+    const float rideLevel  = parameters.getRawParameterValue("V9_Level")->load();
+    const float ridePan    = parameters.getRawParameterValue("V9_Pan")->load();
+    const float rideTune   = parameters.getRawParameterValue("V9_Tune")->load();
+    const float rideAttack = parameters.getRawParameterValue("V9_Attack")->load();
+    const float rideDecay  = parameters.getRawParameterValue("V9_Decay")->load();
+
+    // Crash (Voice 10) parameters
+    const float crashLevel  = parameters.getRawParameterValue("V10_Level")->load();
+    const float crashPan    = parameters.getRawParameterValue("V10_Pan")->load();
+    const float crashTune   = parameters.getRawParameterValue("V10_Tune")->load();
+    const float crashAttack = parameters.getRawParameterValue("V10_Attack")->load();
+    const float crashDecay  = parameters.getRawParameterValue("V10_Decay")->load();
+
     // Master level
     const float masterLevel = parameters.getRawParameterValue("MasterLevel")->load();
 
     // Pre-compute tune multipliers (semitones to frequency ratio)
-    const float kickTuneMultiplier  = std::pow(2.0f, kickTune  / 12.0f);
-    const float snareTuneMultiplier = std::pow(2.0f, snareTune / 12.0f);
-    const float hatTuneMultiplier   = std::pow(2.0f, hatTune   / 12.0f);
+    const float kickTuneMultiplier    = std::pow(2.0f, kickTune    / 12.0f);
+    const float snareTuneMultiplier   = std::pow(2.0f, snareTune   / 12.0f);
+    const float hatTuneMultiplier     = std::pow(2.0f, hatTune     / 12.0f);
+    const float openHatTuneMultiplier = std::pow(2.0f, openHatTune / 12.0f);
+    const float rimTuneMultiplier     = std::pow(2.0f, rimTune     / 12.0f);
+    const float lowTomTuneMultiplier  = std::pow(2.0f, lowTomTune  / 12.0f);
+    const float midTomTuneMultiplier  = std::pow(2.0f, midTomTune  / 12.0f);
+    const float hiTomTuneMultiplier   = std::pow(2.0f, hiTomTune   / 12.0f);
+    const float rideTuneMultiplier    = std::pow(2.0f, rideTune    / 12.0f);
+    const float crashTuneMultiplier   = std::pow(2.0f, crashTune   / 12.0f);
 
     // Pre-compute equal-power pan gains
     // panVal in [-1,+1] -> angle in [0, pi/2]
@@ -407,12 +517,28 @@ void NineONineAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
         panR = std::sin(angle);
     };
 
-    float kickPanL,  kickPanR;
-    float snarePanL, snarePanR;
-    float hatPanL,   hatPanR;
-    computePan(kickPan,  kickPanL,  kickPanR);
-    computePan(snarePan, snarePanL, snarePanR);
-    computePan(hatPan,   hatPanL,   hatPanR);
+    float kickPanL,    kickPanR;
+    float snarePanL,   snarePanR;
+    float hatPanL,     hatPanR;
+    float openHatPanL, openHatPanR;
+    float rimPanL,     rimPanR;
+    float clapPanL,    clapPanR;
+    float lowTomPanL,  lowTomPanR;
+    float midTomPanL,  midTomPanR;
+    float hiTomPanL,   hiTomPanR;
+    float ridePanL,    ridePanR;
+    float crashPanL,   crashPanR;
+    computePan(kickPan,    kickPanL,    kickPanR);
+    computePan(snarePan,   snarePanL,   snarePanR);
+    computePan(hatPan,     hatPanL,     hatPanR);
+    computePan(openHatPan, openHatPanL, openHatPanR);
+    computePan(rimPan,     rimPanL,     rimPanR);
+    computePan(clapPan,    clapPanL,    clapPanR);
+    computePan(lowTomPan,  lowTomPanL,  lowTomPanR);
+    computePan(midTomPan,  midTomPanL,  midTomPanR);
+    computePan(hiTomPan,   hiTomPanL,   hiTomPanR);
+    computePan(ridePan,    ridePanL,    ridePanR);
+    computePan(crashPan,   crashPanL,   crashPanR);
 
     // Static hi-hat frequency ratios (inharmonic - creates metallic character)
     static const float HAT_RATIOS[6] = { 1.0f, 1.342f, 1.667f, 2.000f, 2.267f, 2.756f };
@@ -586,7 +712,396 @@ void NineONineAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
             }
         }
 
-        // Voices 2,3,4,5,6,8,9,10 are silent in Phase 3.1
+        // -------------------------------------------------------------------
+        // RIMSHOT (Voice 2)
+        // -------------------------------------------------------------------
+        if (voices[VOICE_RIMSHOT].isActive())
+        {
+            VoiceState& v = voices[VOICE_RIMSHOT];
+            double t = v.elapsedSamples / static_cast<double>(sampleRate);
+
+            float amp = 0.0f;
+            if (t < static_cast<double>(rimAttack))
+            {
+                amp = static_cast<float>(t / rimAttack);
+            }
+            else
+            {
+                float tDecay = static_cast<float>(t - rimAttack);
+                amp = std::exp(-tDecay * (6.908f / rimDecay));
+            }
+
+            if (amp < 0.0001f)
+            {
+                v.phase = VoiceState::Phase::IDLE;
+                amp = 0.0f;
+            }
+
+            if (v.isActive())
+            {
+                // Noise burst through tight bandpass for "stick on rim" character
+                float noiseIn  = noise.nextFloat() * 2.0f - 1.0f;
+                float noiseOut = rimShotFilter.processSample(noiseIn);
+
+                // Short sine crack at ~800Hz for initial attack transient
+                float crackFreq = 800.0f * rimTuneMultiplier;
+                v.oscPhase2 += crackFreq / sampleRate;
+                if (v.oscPhase2 >= 1.0f) v.oscPhase2 -= 1.0f;
+                float crackSine = std::sin(v.oscPhase2 * juce::MathConstants<float>::twoPi);
+                float crackAmp  = (t < 0.015) ? std::exp(-(float)t * 200.0f) : 0.0f;
+
+                float out = (noiseOut * 0.7f + crackSine * crackAmp * 0.3f)
+                            * amp * v.velocity * rimLevel;
+
+                accumL += out * rimPanL;
+                accumR += out * rimPanR;
+            }
+        }
+
+        // -------------------------------------------------------------------
+        // CLAP (Voice 3) - 4 sequential noise bursts (0/6/12/18ms offsets)
+        // -------------------------------------------------------------------
+        if (voices[VOICE_CLAP].isActive())
+        {
+            VoiceState& v = voices[VOICE_CLAP];
+
+            // Compute per-burst output: bursts at fixed offsets, last uses V3_Decay
+            const double burstOffsetSamples[4] = {
+                0.0,
+                0.006 * static_cast<double>(sampleRate),
+                0.012 * static_cast<double>(sampleRate),
+                0.018 * static_cast<double>(sampleRate)
+            };
+
+            // Attack envelope for clap onset (clapAttack controls initial swell)
+            double tTotal = v.elapsedSamples / static_cast<double>(sampleRate);
+            float masterAmp = 0.0f;
+            if (tTotal < static_cast<double>(clapAttack))
+            {
+                masterAmp = static_cast<float>(tTotal / clapAttack);
+            }
+            else
+            {
+                masterAmp = 1.0f;  // Burst timing handles per-burst decay
+            }
+
+            // Deactivate once the last burst has fully decayed
+            // Last burst starts at 18ms; check if it's expired
+            double lastBurstElapsed = v.elapsedSamples - burstOffsetSamples[3];
+            if (lastBurstElapsed > 0.0)
+            {
+                double lastBurstT = lastBurstElapsed / static_cast<double>(sampleRate);
+                float lastAmp = std::exp(-(float)lastBurstT * (6.908f / clapDecay));
+                if (lastAmp < 0.0001f)
+                    v.phase = VoiceState::Phase::IDLE;
+            }
+
+            if (v.isActive())
+            {
+                float clapOut = 0.0f;
+                for (int b = 0; b < 4; ++b)
+                {
+                    double elapsed = v.elapsedSamples - burstOffsetSamples[b];
+                    if (elapsed < 0.0)
+                        continue;  // This burst hasn't started yet
+
+                    double burstT = elapsed / static_cast<double>(sampleRate);
+                    // First 3 bursts: short 15ms decay; last burst: user-controlled decay
+                    float burstDecayTime = (b < 3) ? 0.015f : clapDecay;
+                    float burstAmp = std::exp(-(float)burstT * (6.908f / burstDecayTime));
+
+                    float noiseIn  = noise.nextFloat() * 2.0f - 1.0f;
+                    float filtered = clapFilter[b].processSample(noiseIn);
+                    clapOut += filtered * burstAmp;
+                }
+
+                float out = clapOut * masterAmp * v.velocity * clapLevel;
+                accumL += out * clapPanL;
+                accumR += out * clapPanR;
+            }
+        }
+
+        // -------------------------------------------------------------------
+        // LOW TOM (Voice 4)
+        // -------------------------------------------------------------------
+        if (voices[VOICE_LOW_TOM].isActive())
+        {
+            VoiceState& v = voices[VOICE_LOW_TOM];
+            double t = v.elapsedSamples / static_cast<double>(sampleRate);
+
+            float amp = 0.0f;
+            if (t < static_cast<double>(lowTomAttack))
+            {
+                amp = static_cast<float>(t / lowTomAttack);
+            }
+            else
+            {
+                float tDecay = static_cast<float>(t - lowTomAttack);
+                amp = std::exp(-tDecay * (6.908f / lowTomDecay));
+            }
+
+            if (amp < 0.0001f)
+            {
+                v.phase = VoiceState::Phase::IDLE;
+                amp = 0.0f;
+            }
+
+            if (v.isActive())
+            {
+                float startFreq = 120.0f * lowTomTuneMultiplier;
+                float endFreq   = 80.0f  * lowTomTuneMultiplier;
+                float freq = endFreq + (startFreq - endFreq) * std::exp(-(float)t * 20.0f);
+
+                v.oscPhase[0] += freq / sampleRate;
+                if (v.oscPhase[0] >= 1.0f) v.oscPhase[0] -= 1.0f;
+
+                float sineOut  = std::sin(v.oscPhase[0] * juce::MathConstants<float>::twoPi);
+                float noiseTex = (noise.nextFloat() * 2.0f - 1.0f) * 0.05f;
+                float out = (sineOut + noiseTex) * amp * v.velocity * lowTomLevel;
+
+                accumL += out * lowTomPanL;
+                accumR += out * lowTomPanR;
+            }
+        }
+
+        // -------------------------------------------------------------------
+        // MID TOM (Voice 5)
+        // -------------------------------------------------------------------
+        if (voices[VOICE_MID_TOM].isActive())
+        {
+            VoiceState& v = voices[VOICE_MID_TOM];
+            double t = v.elapsedSamples / static_cast<double>(sampleRate);
+
+            float amp = 0.0f;
+            if (t < static_cast<double>(midTomAttack))
+            {
+                amp = static_cast<float>(t / midTomAttack);
+            }
+            else
+            {
+                float tDecay = static_cast<float>(t - midTomAttack);
+                amp = std::exp(-tDecay * (6.908f / midTomDecay));
+            }
+
+            if (amp < 0.0001f)
+            {
+                v.phase = VoiceState::Phase::IDLE;
+                amp = 0.0f;
+            }
+
+            if (v.isActive())
+            {
+                float startFreq = 170.0f * midTomTuneMultiplier;
+                float endFreq   = 120.0f * midTomTuneMultiplier;
+                float freq = endFreq + (startFreq - endFreq) * std::exp(-(float)t * 25.0f);
+
+                v.oscPhase[0] += freq / sampleRate;
+                if (v.oscPhase[0] >= 1.0f) v.oscPhase[0] -= 1.0f;
+
+                float sineOut  = std::sin(v.oscPhase[0] * juce::MathConstants<float>::twoPi);
+                float noiseTex = (noise.nextFloat() * 2.0f - 1.0f) * 0.05f;
+                float out = (sineOut + noiseTex) * amp * v.velocity * midTomLevel;
+
+                accumL += out * midTomPanL;
+                accumR += out * midTomPanR;
+            }
+        }
+
+        // -------------------------------------------------------------------
+        // HI TOM (Voice 6)
+        // -------------------------------------------------------------------
+        if (voices[VOICE_HI_TOM].isActive())
+        {
+            VoiceState& v = voices[VOICE_HI_TOM];
+            double t = v.elapsedSamples / static_cast<double>(sampleRate);
+
+            float amp = 0.0f;
+            if (t < static_cast<double>(hiTomAttack))
+            {
+                amp = static_cast<float>(t / hiTomAttack);
+            }
+            else
+            {
+                float tDecay = static_cast<float>(t - hiTomAttack);
+                amp = std::exp(-tDecay * (6.908f / hiTomDecay));
+            }
+
+            if (amp < 0.0001f)
+            {
+                v.phase = VoiceState::Phase::IDLE;
+                amp = 0.0f;
+            }
+
+            if (v.isActive())
+            {
+                float startFreq = 220.0f * hiTomTuneMultiplier;
+                float endFreq   = 160.0f * hiTomTuneMultiplier;
+                float freq = endFreq + (startFreq - endFreq) * std::exp(-(float)t * 28.0f);
+
+                v.oscPhase[0] += freq / sampleRate;
+                if (v.oscPhase[0] >= 1.0f) v.oscPhase[0] -= 1.0f;
+
+                float sineOut  = std::sin(v.oscPhase[0] * juce::MathConstants<float>::twoPi);
+                float noiseTex = (noise.nextFloat() * 2.0f - 1.0f) * 0.05f;
+                float out = (sineOut + noiseTex) * amp * v.velocity * hiTomLevel;
+
+                accumL += out * hiTomPanL;
+                accumR += out * hiTomPanR;
+            }
+        }
+
+        // -------------------------------------------------------------------
+        // OPEN HAT (Voice 8) - same 6-oscillator architecture as ClosedHat
+        // -------------------------------------------------------------------
+        if (voices[VOICE_OPEN_HAT].isActive())
+        {
+            VoiceState& v = voices[VOICE_OPEN_HAT];
+            double t = v.elapsedSamples / static_cast<double>(sampleRate);
+
+            float amp = 0.0f;
+            if (t < static_cast<double>(openHatAttack))
+            {
+                amp = static_cast<float>(t / openHatAttack);
+            }
+            else
+            {
+                float tDecay = static_cast<float>(t - openHatAttack);
+                amp = std::exp(-tDecay * (6.908f / openHatDecay));
+            }
+
+            if (amp < 0.0001f)
+            {
+                v.phase = VoiceState::Phase::IDLE;
+                amp = 0.0f;
+            }
+
+            if (v.isActive())
+            {
+                float baseFreq = 400.0f * openHatTuneMultiplier;
+                float sumOsc   = 0.0f;
+
+                for (int o = 0; o < 6; ++o)
+                {
+                    float freq = baseFreq * HAT_RATIOS[o];
+                    v.oscPhase[o] += freq / sampleRate;
+                    if (v.oscPhase[o] >= 1.0f) v.oscPhase[o] -= 1.0f;
+                    sumOsc += (v.oscPhase[o] < 0.5f) ? 1.0f : -1.0f;
+                }
+                sumOsc /= 6.0f;
+
+                float filtered = openHatFilter.processSample(sumOsc);
+                float out = filtered * amp * v.velocity * openHatLevel;
+
+                accumL += out * openHatPanL;
+                accumR += out * openHatPanR;
+            }
+        }
+
+        // -------------------------------------------------------------------
+        // RIDE (Voice 9) - 6 inharmonic oscillators with ride ratios
+        // -------------------------------------------------------------------
+        if (voices[VOICE_RIDE].isActive())
+        {
+            VoiceState& v = voices[VOICE_RIDE];
+            double t = v.elapsedSamples / static_cast<double>(sampleRate);
+
+            float amp = 0.0f;
+            if (t < static_cast<double>(rideAttack))
+            {
+                amp = static_cast<float>(t / rideAttack);
+            }
+            else
+            {
+                float tDecay = static_cast<float>(t - rideAttack);
+                amp = std::exp(-tDecay * (6.908f / rideDecay));
+            }
+
+            if (amp < 0.0001f)
+            {
+                v.phase = VoiceState::Phase::IDLE;
+                amp = 0.0f;
+            }
+
+            if (v.isActive())
+            {
+                // Different inharmonic ratios from hi-hat for ride character
+                static const float RIDE_RATIOS[6] = { 1.0f, 1.48f, 1.82f, 2.51f, 2.92f, 3.44f };
+                float baseFreq = 280.0f * rideTuneMultiplier;
+                float sumOsc   = 0.0f;
+
+                for (int o = 0; o < 6; ++o)
+                {
+                    float freq = baseFreq * RIDE_RATIOS[o];
+                    v.oscPhase[o] += freq / sampleRate;
+                    if (v.oscPhase[o] >= 1.0f) v.oscPhase[o] -= 1.0f;
+                    sumOsc += (v.oscPhase[o] < 0.5f) ? 1.0f : -1.0f;
+                }
+                sumOsc /= 6.0f;
+
+                // Two-stage filter: HPF removes low content, BPF adds metallic "ping"
+                float hpOut = rideHpFilter.processSample(sumOsc);
+                float bpOut = rideBpFilter.processSample(hpOut);
+
+                float out = bpOut * amp * v.velocity * rideLevel;
+                accumL += out * ridePanL;
+                accumR += out * ridePanR;
+            }
+        }
+
+        // -------------------------------------------------------------------
+        // CRASH (Voice 10) - 6 oscillators + noise layer for cymbal wash
+        // -------------------------------------------------------------------
+        if (voices[VOICE_CRASH].isActive())
+        {
+            VoiceState& v = voices[VOICE_CRASH];
+            double t = v.elapsedSamples / static_cast<double>(sampleRate);
+
+            float amp = 0.0f;
+            if (t < static_cast<double>(crashAttack))
+            {
+                amp = static_cast<float>(t / crashAttack);
+            }
+            else
+            {
+                float tDecay = static_cast<float>(t - crashAttack);
+                amp = std::exp(-tDecay * (6.908f / crashDecay));
+            }
+
+            if (amp < 0.0001f)
+            {
+                v.phase = VoiceState::Phase::IDLE;
+                amp = 0.0f;
+            }
+
+            if (v.isActive())
+            {
+                // Same inharmonic ratios as hi-hat but higher base frequency
+                static const float CRASH_RATIOS[6] = { 1.0f, 1.342f, 1.667f, 2.000f, 2.267f, 2.756f };
+                float baseFreq = 320.0f * crashTuneMultiplier;
+                float sumOsc   = 0.0f;
+
+                for (int o = 0; o < 6; ++o)
+                {
+                    float freq = baseFreq * CRASH_RATIOS[o];
+                    v.oscPhase[o] += freq / sampleRate;
+                    if (v.oscPhase[o] >= 1.0f) v.oscPhase[o] -= 1.0f;
+                    sumOsc += (v.oscPhase[o] < 0.5f) ? 1.0f : -1.0f;
+                }
+                sumOsc /= 6.0f;
+
+                // 30% noise layer blended in for dense cymbal wash
+                float noiseLayer = (noise.nextFloat() * 2.0f - 1.0f) * 0.3f;
+                float mixed = sumOsc * 0.7f + noiseLayer;
+
+                // Two-stage filter: HPF for air, BPF for shimmer
+                float hpOut = crashHpFilter.processSample(mixed);
+                float bpOut = crashBpFilter.processSample(hpOut);
+
+                float out = bpOut * amp * v.velocity * crashLevel;
+                accumL += out * crashPanL;
+                accumR += out * crashPanR;
+            }
+        }
 
         // Apply MasterLevel and write to output buffer
         dataL[i] = accumL * masterLevel;
