@@ -288,43 +288,66 @@ void NineONineAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlo
     currentSampleRate = sampleRate;
     currentBlockSize = samplesPerBlock;
 
+    // Prepare DSP filter spec (mono - filters process one channel at a time)
+    juce::dsp::ProcessSpec filterSpec;
+    filterSpec.sampleRate        = sampleRate;
+    filterSpec.maximumBlockSize  = static_cast<juce::uint32>(samplesPerBlock);
+    filterSpec.numChannels       = 1;
+
+    // Snare bandpass filter: 1.5kHz, Q=2.0
+    snareNoiseFilter.prepare(filterSpec);
+    snareNoiseFilter.coefficients = juce::dsp::IIR::Coefficients<float>::makeBandPass(
+        sampleRate, 1500.0f, 2.0f);
+    snareNoiseFilter.reset();
+
+    // ClosedHat highpass filter: 7kHz, Q=0.707 (Butterworth)
+    closedHatFilter.prepare(filterSpec);
+    closedHatFilter.coefficients = juce::dsp::IIR::Coefficients<float>::makeHighPass(
+        sampleRate, 7000.0f, 0.707f);
+    closedHatFilter.reset();
+
     // Reset all voices to IDLE state
     for (auto& voice : voices)
     {
-        voice.phase = VoiceState::Phase::IDLE;
-        voice.envGain = 0.0f;
-        voice.velocity = 0.0f;
+        voice.phase          = VoiceState::Phase::IDLE;
+        voice.envGain        = 0.0f;
+        voice.velocity       = 0.0f;
         voice.elapsedSamples = 0.0;
         for (auto& p : voice.oscPhase) p = 0.0f;
         voice.oscPhase2 = 0.0f;
     }
-
-    juce::ignoreUnused(samplesPerBlock);
 }
 
 void NineONineAudioProcessor::releaseResources()
 {
-    // Nothing to release in Stage 1 - DSP resources added in Stage 2
+    // Filters are stack-allocated members - nothing to explicitly release
+    // Voice states are reset in prepareToPlay on next use
 }
 
 //==============================================================================
-// processBlock - Stage 1: MIDI parsing skeleton, no audio output
+// processBlock - Stage 2 Phase 3.1: Kick, Snare, ClosedHat synthesis
 //==============================================================================
 void NineONineAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages)
 {
     juce::ScopedNoDenormals noDenormals;
 
-    // Clear output buffer - Stage 1 is silent
+    // Ensure stereo output is available
+    auto* dataL = buffer.getWritePointer(0);
+    auto* dataR = (buffer.getNumChannels() > 1) ? buffer.getWritePointer(1) : dataL;
+
+    // Clear output buffer
     buffer.clear();
 
-    // Parse MIDI messages - trigger voice state machine
+    // -----------------------------------------------------------------------
+    // 1. Process MIDI messages
+    // -----------------------------------------------------------------------
     for (const auto metadata : midiMessages)
     {
         auto msg = metadata.getMessage();
 
         if (msg.isNoteOn())
         {
-            int note = msg.getNoteNumber();
+            int note      = msg.getNoteNumber();
             float velocity = msg.getVelocity() / 127.0f;
 
             if (note >= 0 && note < 128 && NOTE_TO_VOICE[note] >= 0)
@@ -332,26 +355,247 @@ void NineONineAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
                 int voiceIdx = NOTE_TO_VOICE[note];
 
                 // Choke group: Closed hat chokes open hat
-                // Must process choke BEFORE triggering closed hat
                 if (voiceIdx == VOICE_CLOSED_HAT)
                     voices[VOICE_OPEN_HAT].triggerChoke();
 
                 voices[voiceIdx].trigger(velocity);
             }
         }
-        // Note-off: ignored - drums are one-shot, no sustain needed
+        // Note-off ignored - drums are one-shot
     }
 
-    // Audio synthesis will be added in Stage 2 (DSP implementation)
-    // For Stage 1: output is silent (buffer cleared above)
-    //
-    // Stage 2 will add:
-    // - Voice synthesis (kick, snare, hats, toms, etc.)
-    // - Master bus accumulation with pan/level
-    // - FX module processing
-    // - Example parameter access (real-time safe):
-    //   auto* masterLevelPtr = parameters.getRawParameterValue("MasterLevel");
-    //   float masterLevel = masterLevelPtr->load();  // Atomic read
+    // -----------------------------------------------------------------------
+    // 2. Read per-voice parameters once per block (real-time safe, not per-sample)
+    // -----------------------------------------------------------------------
+    const float sampleRate = static_cast<float>(currentSampleRate);
+
+    // Kick (Voice 0) parameters
+    const float kickLevel   = parameters.getRawParameterValue("V0_Level")->load();
+    const float kickPan     = parameters.getRawParameterValue("V0_Pan")->load();
+    const float kickTune    = parameters.getRawParameterValue("V0_Tune")->load();
+    const float kickAttack  = parameters.getRawParameterValue("V0_Attack")->load();
+    const float kickDecay   = parameters.getRawParameterValue("V0_Decay")->load();
+
+    // Snare (Voice 1) parameters
+    const float snareLevel  = parameters.getRawParameterValue("V1_Level")->load();
+    const float snarePan    = parameters.getRawParameterValue("V1_Pan")->load();
+    const float snareTune   = parameters.getRawParameterValue("V1_Tune")->load();
+    const float snareAttack = parameters.getRawParameterValue("V1_Attack")->load();
+    const float snareDecay  = parameters.getRawParameterValue("V1_Decay")->load();
+
+    // ClosedHat (Voice 7) parameters
+    const float hatLevel    = parameters.getRawParameterValue("V7_Level")->load();
+    const float hatPan      = parameters.getRawParameterValue("V7_Pan")->load();
+    const float hatTune     = parameters.getRawParameterValue("V7_Tune")->load();
+    const float hatAttack   = parameters.getRawParameterValue("V7_Attack")->load();
+    const float hatDecay    = parameters.getRawParameterValue("V7_Decay")->load();
+
+    // Master level
+    const float masterLevel = parameters.getRawParameterValue("MasterLevel")->load();
+
+    // Pre-compute tune multipliers (semitones to frequency ratio)
+    const float kickTuneMultiplier  = std::pow(2.0f, kickTune  / 12.0f);
+    const float snareTuneMultiplier = std::pow(2.0f, snareTune / 12.0f);
+    const float hatTuneMultiplier   = std::pow(2.0f, hatTune   / 12.0f);
+
+    // Pre-compute equal-power pan gains
+    // panVal in [-1,+1] -> angle in [0, pi/2]
+    auto computePan = [](float panVal, float& panL, float& panR)
+    {
+        float angle = (panVal + 1.0f) * juce::MathConstants<float>::pi / 4.0f;
+        panL = std::cos(angle);
+        panR = std::sin(angle);
+    };
+
+    float kickPanL,  kickPanR;
+    float snarePanL, snarePanR;
+    float hatPanL,   hatPanR;
+    computePan(kickPan,  kickPanL,  kickPanR);
+    computePan(snarePan, snarePanL, snarePanR);
+    computePan(hatPan,   hatPanL,   hatPanR);
+
+    // Static hi-hat frequency ratios (inharmonic - creates metallic character)
+    static const float HAT_RATIOS[6] = { 1.0f, 1.342f, 1.667f, 2.000f, 2.267f, 2.756f };
+
+    // -----------------------------------------------------------------------
+    // 3. Per-sample synthesis loop
+    // -----------------------------------------------------------------------
+    const int numSamples = buffer.getNumSamples();
+
+    for (int i = 0; i < numSamples; ++i)
+    {
+        float accumL = 0.0f;
+        float accumR = 0.0f;
+
+        // -------------------------------------------------------------------
+        // KICK (Voice 0)
+        // -------------------------------------------------------------------
+        if (voices[VOICE_KICK].isActive())
+        {
+            VoiceState& v = voices[VOICE_KICK];
+            double t = v.elapsedSamples / static_cast<double>(sampleRate);
+
+            // Amplitude envelope: linear attack, exponential decay
+            float amp = 0.0f;
+            if (t < static_cast<double>(kickAttack))
+            {
+                amp = static_cast<float>(t / kickAttack);
+            }
+            else
+            {
+                float tDecay = static_cast<float>(t - kickAttack);
+                amp = std::exp(-tDecay * (6.908f / kickDecay));
+            }
+
+            if (amp < 0.0001f)
+            {
+                v.phase = VoiceState::Phase::IDLE;
+                amp = 0.0f;
+            }
+
+            if (v.isActive())
+            {
+                // Pitch sweep: exponential decay from startFreq to endFreq
+                float startFreq = 160.0f * kickTuneMultiplier;
+                float endFreq   = 50.0f  * kickTuneMultiplier;
+                float freq = endFreq + (startFreq - endFreq) * std::exp(-(float)t * 40.0f);
+
+                // Advance oscillator phase (normalized 0..1)
+                v.oscPhase[0] += freq / sampleRate;
+                if (v.oscPhase[0] >= 1.0f) v.oscPhase[0] -= 1.0f;
+
+                // Sine oscillator output
+                float sineOut = std::sin(v.oscPhase[0] * juce::MathConstants<float>::twoPi);
+
+                // Click transient: short white noise burst at attack
+                float click = 0.0f;
+                if (t < 0.005)
+                {
+                    click = (noise.nextFloat() * 2.0f - 1.0f);
+                    click *= std::exp(-(float)t * 600.0f) * 0.4f;
+                }
+
+                float out = (sineOut + click) * amp * v.velocity * kickLevel;
+
+                accumL += out * kickPanL;
+                accumR += out * kickPanR;
+            }
+        }
+
+        // -------------------------------------------------------------------
+        // SNARE (Voice 1)
+        // -------------------------------------------------------------------
+        if (voices[VOICE_SNARE].isActive())
+        {
+            VoiceState& v = voices[VOICE_SNARE];
+            double t = v.elapsedSamples / static_cast<double>(sampleRate);
+
+            // Amplitude envelope (governs attack phase)
+            float amp = 0.0f;
+            if (t < static_cast<double>(snareAttack))
+            {
+                amp = static_cast<float>(t / snareAttack);
+            }
+            else
+            {
+                float tDecay = static_cast<float>(t - snareAttack);
+                amp = std::exp(-tDecay * (6.908f / snareDecay));
+            }
+
+            if (amp < 0.0001f)
+            {
+                v.phase = VoiceState::Phase::IDLE;
+                amp = 0.0f;
+            }
+
+            if (v.isActive())
+            {
+                // Tone layer: sine with slight pitch drop
+                float toneFreq    = 185.0f * snareTuneMultiplier;
+                float toneFreqNow = toneFreq * std::exp(-(float)t * 8.0f);
+
+                v.oscPhase2 += toneFreqNow / sampleRate;
+                if (v.oscPhase2 >= 1.0f) v.oscPhase2 -= 1.0f;
+
+                float toneOut = std::sin(v.oscPhase2 * juce::MathConstants<float>::twoPi);
+                float toneAmp = std::exp(-(float)t * (6.908f / (snareDecay * 0.6f)));
+
+                // Noise layer: white noise through bandpass filter
+                float noiseIn  = noise.nextFloat() * 2.0f - 1.0f;
+                float noiseOut = snareNoiseFilter.processSample(noiseIn);
+                float noiseAmp = std::exp(-(float)t * (6.908f / snareDecay));
+
+                // Combine 50% tone + 50% noise, apply attack envelope
+                float out = (toneOut * toneAmp * 0.5f + noiseOut * noiseAmp * 0.5f)
+                            * amp * v.velocity * snareLevel;
+
+                accumL += out * snarePanL;
+                accumR += out * snarePanR;
+            }
+        }
+
+        // -------------------------------------------------------------------
+        // CLOSED HAT (Voice 7)
+        // -------------------------------------------------------------------
+        if (voices[VOICE_CLOSED_HAT].isActive())
+        {
+            VoiceState& v = voices[VOICE_CLOSED_HAT];
+            double t = v.elapsedSamples / static_cast<double>(sampleRate);
+
+            // Amplitude envelope
+            float amp = 0.0f;
+            if (t < static_cast<double>(hatAttack))
+            {
+                amp = static_cast<float>(t / hatAttack);
+            }
+            else
+            {
+                float tDecay = static_cast<float>(t - hatAttack);
+                amp = std::exp(-tDecay * (6.908f / hatDecay));
+            }
+
+            if (amp < 0.0001f)
+            {
+                v.phase = VoiceState::Phase::IDLE;
+                amp = 0.0f;
+            }
+
+            if (v.isActive())
+            {
+                float baseFreq = 400.0f * hatTuneMultiplier;
+                float sumOsc   = 0.0f;
+
+                for (int o = 0; o < 6; ++o)
+                {
+                    float freq = baseFreq * HAT_RATIOS[o];
+                    v.oscPhase[o] += freq / sampleRate;
+                    if (v.oscPhase[o] >= 1.0f) v.oscPhase[o] -= 1.0f;
+
+                    // Square wave: +1 if phase < 0.5, else -1
+                    sumOsc += (v.oscPhase[o] < 0.5f) ? 1.0f : -1.0f;
+                }
+                sumOsc /= 6.0f; // normalize
+
+                // Highpass filter for metallic character
+                float filtered = closedHatFilter.processSample(sumOsc);
+
+                float out = filtered * amp * v.velocity * hatLevel;
+
+                accumL += out * hatPanL;
+                accumR += out * hatPanR;
+            }
+        }
+
+        // Voices 2,3,4,5,6,8,9,10 are silent in Phase 3.1
+
+        // Apply MasterLevel and write to output buffer
+        dataL[i] = accumL * masterLevel;
+        dataR[i] = accumR * masterLevel;
+
+        // Advance elapsed samples for active voices only
+        for (auto& v : voices)
+            if (v.isActive()) v.elapsedSamples += 1.0;
+    }
 }
 
 //==============================================================================

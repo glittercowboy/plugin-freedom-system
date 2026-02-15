@@ -1,6 +1,7 @@
 #pragma once
 
 #include <juce_audio_processors/juce_audio_processors.h>
+#include <juce_dsp/juce_dsp.h>
 
 //==============================================================================
 // Voice state for all 11 drum voices.
@@ -103,6 +104,15 @@ private:
 
     double currentSampleRate = 44100.0;
     int currentBlockSize = 512;
+
+    // DSP Components for voice synthesis (Phase 3.1)
+    // Snare: bandpass filter on noise layer (1.5kHz, Q=2.0)
+    juce::dsp::IIR::Filter<float> snareNoiseFilter;
+    // ClosedHat: highpass filter for metallic character (7kHz)
+    juce::dsp::IIR::Filter<float> closedHatFilter;
+
+    // PRNG for noise generation (white noise for kick click, snare noise, etc.)
+    juce::Random noise;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(NineONineAudioProcessor)
 };
