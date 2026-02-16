@@ -44,7 +44,7 @@
 | VocalFlow | 📦 Installed | 1.0.0 | Audio Effect (Vocal Suite) | 2026-02-15 |
 | NineONine | 📦 Installed | 1.1.1 | Synth (Drum Instrument) | 2026-02-15 |
 | TapeDesk | 💡 Ideated | - | Utility/Standalone (4-Track Recorder) | 2026-02-15 |
-| CUT | 🚧 Stage 1 | - | Audio Effect (Bus Dynamics) | 2026-02-16 |
+| CUT | 📦 Installed | 1.0.0 | Audio Effect (Bus Dynamics) | 2026-02-16 |
 
 **For detailed plugin information (lifecycle timeline, known issues, parameters, etc.), see:**
 `plugins/[PluginName]/NOTES.md`
