@@ -2,133 +2,957 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>NineONine</title>
     <style>
-        * {
+        /* ================================================================
+           RESET & BASE
+           ================================================================ */
+        *, *::before, *::after {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
         }
 
-        body {
-            background-color: #1a1a1a;
-            color: #e0e0e0;
-            font-family: 'Courier New', Courier, monospace;
-            width: 900px;
-            height: 600px;
+        :root {
+            --bg:           #111111;
+            --panel:        #1c1c1c;
+            --panel-dark:   #161616;
+            --border:       #2e2e2e;
+            --border-light: #3a3a3a;
+            --accent:       #FF6B00;
+            --accent-dim:   #8B3A00;
+            --accent-glow:  rgba(255, 107, 0, 0.15);
+            --text:         #cccccc;
+            --label:        #777777;
+            --knob-body:    #242424;
+            --knob-ring:    #3d3d3d;
+            --knob-dot:     #FF6B00;
+            --header-bg:    #141414;
+            --fx-bg:        #181818;
+        }
+
+        html, body {
+            width: 1000px;
+            height: 620px;
             overflow: hidden;
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Courier New', Courier, monospace;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        /* ================================================================
+           TOP HEADER BAR
+           ================================================================ */
+        #header {
+            display: flex;
+            align-items: center;
+            background: var(--header-bg);
+            border-bottom: 1px solid var(--border);
+            height: 52px;
+            padding: 0 16px;
+            gap: 20px;
+        }
+
+        #logo {
+            font-size: 26px;
+            font-weight: bold;
+            letter-spacing: 6px;
+            color: var(--accent);
+            text-transform: uppercase;
+            flex-shrink: 0;
+        }
+
+        #logo span {
+            color: #555555;
+            font-size: 10px;
+            letter-spacing: 3px;
+            display: block;
+            margin-top: -4px;
+        }
+
+        #header-spacer {
+            flex: 1;
+        }
+
+        .header-knob-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .header-knob-label {
+            font-size: 9px;
+            letter-spacing: 2px;
+            color: var(--label);
+            text-transform: uppercase;
+        }
+
+        /* ================================================================
+           VOICE GRID (main area)
+           ================================================================ */
+        #voice-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            padding: 6px 8px;
+            background: var(--bg);
+            /* 11 panels across 2 rows, adjusted for 1000px width */
+        }
+
+        /* ================================================================
+           VOICE PANEL
+           ================================================================ */
+        .voice-panel {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 6px 5px 5px;
+            /* Each panel ~87px wide, 5 panels per row */
+            width: calc((1000px - 16px - 60px) / 11);
+            flex-shrink: 0;
+        }
+
+        .voice-panel:hover {
+            border-color: var(--border-light);
+            background: #1f1f1f;
+        }
+
+        .voice-name {
+            font-size: 8px;
+            font-weight: bold;
+            letter-spacing: 2px;
+            color: var(--accent);
+            text-align: center;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+            padding-bottom: 4px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .knobs-row {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            align-items: center;
+        }
+
+        /* ================================================================
+           KNOB COMPONENT
+           ================================================================ */
+        .knob-wrap {
             display: flex;
             flex-direction: column;
             align-items: center;
-            justify-content: center;
+            gap: 2px;
         }
 
-        .header {
-            font-size: 36px;
-            font-weight: bold;
-            letter-spacing: 8px;
-            color: #ff4400;
-            text-transform: uppercase;
-            margin-bottom: 12px;
+        .knob {
+            width: 34px;
+            height: 34px;
+            background: var(--knob-body);
+            border-radius: 50%;
+            border: 2px solid var(--knob-ring);
+            position: relative;
+            cursor: ns-resize;
+            transition: border-color 0.1s;
+            flex-shrink: 0;
         }
 
-        .subtitle {
-            font-size: 12px;
-            letter-spacing: 4px;
-            color: #666666;
-            text-transform: uppercase;
-            margin-bottom: 40px;
+        .knob:hover {
+            border-color: #555555;
         }
 
-        .status-panel {
-            background: #242424;
-            border: 1px solid #333333;
-            border-radius: 4px;
-            padding: 24px 40px;
-            text-align: center;
+        .knob:active {
+            border-color: var(--accent);
         }
 
-        .status-row {
-            font-size: 12px;
-            color: #888888;
-            letter-spacing: 2px;
-            margin: 6px 0;
-        }
-
-        .status-value {
-            color: #ff4400;
-            font-weight: bold;
-        }
-
-        .voices-label {
-            font-size: 10px;
-            color: #555555;
-            letter-spacing: 3px;
-            margin-top: 24px;
-            text-transform: uppercase;
-        }
-
-        .voice-grid {
-            display: flex;
-            gap: 6px;
-            margin-top: 10px;
-        }
-
-        .voice-chip {
-            background: #2a2a2a;
-            border: 1px solid #3a3a3a;
-            border-radius: 2px;
-            padding: 4px 8px;
-            font-size: 9px;
-            color: #666666;
-            letter-spacing: 1px;
-        }
-
-        .stage-badge {
+        /* Indicator dot/line on knob face */
+        .knob::after {
+            content: '';
             position: absolute;
-            bottom: 16px;
-            right: 20px;
-            font-size: 9px;
-            color: #333333;
+            top: 5px;
+            left: 50%;
+            width: 2px;
+            height: 9px;
+            background: var(--knob-dot);
+            border-radius: 1px;
+            transform: translateX(-50%);
+            transform-origin: 50% calc(34px / 2 - 5px);
+        }
+
+        .knob-label {
+            font-size: 7px;
+            color: var(--label);
+            text-align: center;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            line-height: 1;
+        }
+
+        /* ================================================================
+           FX SECTION
+           ================================================================ */
+        #fx-section {
+            background: var(--fx-bg);
+            border-top: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            padding: 0 8px;
+            height: 72px;
+            gap: 10px;
+        }
+
+        #fx-label {
+            font-size: 8px;
+            letter-spacing: 3px;
+            color: var(--label);
+            text-transform: uppercase;
+            writing-mode: vertical-rl;
+            transform: rotate(180deg);
+            flex-shrink: 0;
+        }
+
+        #fx-mode-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            flex-shrink: 0;
+        }
+
+        .fx-mode-btn {
+            background: #222222;
+            border: 1px solid #3a3a3a;
+            color: #666666;
+            padding: 3px 10px;
+            cursor: pointer;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 8px;
+            font-weight: bold;
             letter-spacing: 2px;
+            text-transform: uppercase;
+            border-radius: 2px;
+            transition: all 0.1s;
+        }
+
+        .fx-mode-btn:hover {
+            border-color: #555;
+            color: #999;
+        }
+
+        .fx-mode-btn.active {
+            background: var(--accent);
+            color: #000000;
+            border-color: var(--accent);
+            box-shadow: 0 0 6px var(--accent-glow);
+        }
+
+        #fx-divider {
+            width: 1px;
+            height: 50px;
+            background: var(--border);
+            flex-shrink: 0;
+        }
+
+        .fx-panel {
+            display: none;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .fx-panel.active {
+            display: flex;
+        }
+
+        .fx-panel-title {
+            font-size: 7px;
+            letter-spacing: 2px;
+            color: var(--accent-dim);
+            text-transform: uppercase;
+            writing-mode: vertical-rl;
+            transform: rotate(180deg);
+        }
+
+        .fx-knobs {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        /* Larger knobs for FX section */
+        .fx-knob-wrap {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+        }
+
+        .fx-knob {
+            width: 40px;
+            height: 40px;
+            background: var(--knob-body);
+            border-radius: 50%;
+            border: 2px solid var(--knob-ring);
+            position: relative;
+            cursor: ns-resize;
+            transition: border-color 0.1s;
+        }
+
+        .fx-knob:hover {
+            border-color: #555555;
+        }
+
+        .fx-knob:active {
+            border-color: var(--accent);
+        }
+
+        .fx-knob::after {
+            content: '';
+            position: absolute;
+            top: 5px;
+            left: 50%;
+            width: 2px;
+            height: 10px;
+            background: var(--knob-dot);
+            border-radius: 1px;
+            transform: translateX(-50%);
+            transform-origin: 50% calc(40px / 2 - 5px);
+        }
+
+        .fx-knob-label {
+            font-size: 7px;
+            color: var(--label);
+            text-align: center;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        /* ================================================================
+           GLOBAL KNOBS (in header)
+           ================================================================ */
+        .global-knob {
+            width: 38px;
+            height: 38px;
+            background: var(--knob-body);
+            border-radius: 50%;
+            border: 2px solid #444;
+            position: relative;
+            cursor: ns-resize;
+            transition: border-color 0.1s;
+        }
+
+        .global-knob:hover { border-color: #666; }
+        .global-knob:active { border-color: var(--accent); }
+
+        .global-knob::after {
+            content: '';
+            position: absolute;
+            top: 5px;
+            left: 50%;
+            width: 2px;
+            height: 10px;
+            background: var(--knob-dot);
+            border-radius: 1px;
+            transform: translateX(-50%);
+            transform-origin: 50% calc(38px / 2 - 5px);
+        }
+
+        /* ================================================================
+           VALUE TOOLTIP
+           ================================================================ */
+        #value-tooltip {
+            position: fixed;
+            background: rgba(0,0,0,0.85);
+            border: 1px solid var(--accent);
+            color: var(--accent);
+            font-size: 10px;
+            padding: 3px 7px;
+            border-radius: 3px;
+            pointer-events: none;
+            display: none;
+            z-index: 1000;
+            letter-spacing: 1px;
         }
     </style>
 </head>
 <body>
-    <div class="header">NineONine</div>
-    <div class="subtitle">TR-909 Drum Synthesizer</div>
 
-    <div class="status-panel">
-        <div class="status-row">
-            PARAMETERS: <span class="status-value">70</span>
-        </div>
-        <div class="status-row">
-            VOICES: <span class="status-value">11</span>
-        </div>
-        <div class="status-row">
-            MIDI: <span class="status-value">GM DRUM MAP</span>
-        </div>
-        <div class="status-row">
-            FX MODES: <span class="status-value">8-BIT / TUBE / CHORUS / SLAP</span>
-        </div>
+<!-- ====================================================================
+     TOOLTIP
+     ==================================================================== -->
+<div id="value-tooltip"></div>
 
-        <div class="voices-label">Voice Map</div>
-        <div class="voice-grid">
-            <div class="voice-chip">KICK</div>
-            <div class="voice-chip">SNARE</div>
-            <div class="voice-chip">RIM</div>
-            <div class="voice-chip">CLAP</div>
-            <div class="voice-chip">LO TOM</div>
-            <div class="voice-chip">MID TOM</div>
-            <div class="voice-chip">HI TOM</div>
-            <div class="voice-chip">CHH</div>
-            <div class="voice-chip">OHH</div>
-            <div class="voice-chip">RIDE</div>
-            <div class="voice-chip">CRASH</div>
+<!-- ====================================================================
+     HEADER BAR: Logo + MasterLevel + FXMix
+     ==================================================================== -->
+<div id="header">
+    <div id="logo">
+        909
+        <span>DRUM SYNTHESIZER</span>
+    </div>
+
+    <div id="header-spacer"></div>
+
+    <div class="header-knob-group">
+        <div class="header-knob-label">MASTER</div>
+        <div class="global-knob" data-param="MasterLevel" id="knob-MasterLevel"></div>
+    </div>
+
+    <div class="header-knob-group">
+        <div class="header-knob-label">FX MIX</div>
+        <div class="global-knob" data-param="FXMix" id="knob-FXMix"></div>
+    </div>
+</div>
+
+<!-- ====================================================================
+     VOICE GRID: 11 drum voices in one row
+     ==================================================================== -->
+<div id="voice-grid">
+
+    <!-- V0: KICK -->
+    <div class="voice-panel">
+        <div class="voice-name">KICK</div>
+        <div class="knobs-row">
+            <div class="knob-wrap">
+                <div class="knob" data-param="V0_Level" id="knob-V0_Level"></div>
+                <div class="knob-label">LVL</div>
+            </div>
+            <div class="knob-wrap">
+                <div class="knob" data-param="V0_Pan" id="knob-V0_Pan"></div>
+                <div class="knob-label">PAN</div>
+            </div>
+            <div class="knob-wrap">
+                <div class="knob" data-param="V0_Tune" id="knob-V0_Tune"></div>
+                <div class="knob-label">TUNE</div>
+            </div>
+            <div class="knob-wrap">
+                <div class="knob" data-param="V0_Attack" id="knob-V0_Attack"></div>
+                <div class="knob-label">ATK</div>
+            </div>
+            <div class="knob-wrap">
+                <div class="knob" data-param="V0_Decay" id="knob-V0_Decay"></div>
+                <div class="knob-label">DEC</div>
+            </div>
         </div>
     </div>
 
-    <div class="stage-badge">STAGE 1 - FOUNDATION SHELL</div>
+    <!-- V1: SNARE -->
+    <div class="voice-panel">
+        <div class="voice-name">SNARE</div>
+        <div class="knobs-row">
+            <div class="knob-wrap">
+                <div class="knob" data-param="V1_Level" id="knob-V1_Level"></div>
+                <div class="knob-label">LVL</div>
+            </div>
+            <div class="knob-wrap">
+                <div class="knob" data-param="V1_Pan" id="knob-V1_Pan"></div>
+                <div class="knob-label">PAN</div>
+            </div>
+            <div class="knob-wrap">
+                <div class="knob" data-param="V1_Tune" id="knob-V1_Tune"></div>
+                <div class="knob-label">TUNE</div>
+            </div>
+            <div class="knob-wrap">
+                <div class="knob" data-param="V1_Attack" id="knob-V1_Attack"></div>
+                <div class="knob-label">ATK</div>
+            </div>
+            <div class="knob-wrap">
+                <div class="knob" data-param="V1_Decay" id="knob-V1_Decay"></div>
+                <div class="knob-label">DEC</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- V2: RIMSHOT -->
+    <div class="voice-panel">
+        <div class="voice-name">RIM</div>
+        <div class="knobs-row">
+            <div class="knob-wrap">
+                <div class="knob" data-param="V2_Level" id="knob-V2_Level"></div>
+                <div class="knob-label">LVL</div>
+            </div>
+            <div class="knob-wrap">
+                <div class="knob" data-param="V2_Pan" id="knob-V2_Pan"></div>
+                <div class="knob-label">PAN</div>
+            </div>
+            <div class="knob-wrap">
+                <div class="knob" data-param="V2_Tune" id="knob-V2_Tune"></div>
+                <div class="knob-label">TUNE</div>
+            </div>
+            <div class="knob-wrap">
+                <div class="knob" data-param="V2_Attack" id="knob-V2_Attack"></div>
+                <div class="knob-label">ATK</div>
+            </div>
+            <div class="knob-wrap">
+                <div class="knob" data-param="V2_Decay" id="knob-V2_Decay"></div>
+                <div class="knob-label">DEC</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- V3: CLAP -->
+    <div class="voice-panel">
+        <div class="voice-name">CLAP</div>
+        <div class="knobs-row">
+            <div class="knob-wrap">
+                <div class="knob" data-param="V3_Level" id="knob-V3_Level"></div>
+                <div class="knob-label">LVL</div>
+            </div>
+            <div class="knob-wrap">
+                <div class="knob" data-param="V3_Pan" id="knob-V3_Pan"></div>
+                <div class="knob-label">PAN</div>
+            </div>
+            <div class="knob-wrap">
+                <div class="knob" data-param="V3_Tune" id="knob-V3_Tune"></div>
+                <div class="knob-label">TUNE</div>
+            </div>
+            <div class="knob-wrap">
+                <div class="knob" data-param="V3_Attack" id="knob-V3_Attack"></div>
+                <div class="knob-label">ATK</div>
+            </div>
+            <div class="knob-wrap">
+                <div class="knob" data-param="V3_Decay" id="knob-V3_Decay"></div>
+                <div class="knob-label">DEC</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- V4: LOW TOM -->
+    <div class="voice-panel">
+        <div class="voice-name">LO TOM</div>
+        <div class="knobs-row">
+            <div class="knob-wrap">
+                <div class="knob" data-param="V4_Level" id="knob-V4_Level"></div>
+                <div class="knob-label">LVL</div>
+            </div>
+            <div class="knob-wrap">
+                <div class="knob" data-param="V4_Pan" id="knob-V4_Pan"></div>
+                <div class="knob-label">PAN</div>
+            </div>
+            <div class="knob-wrap">
+                <div class="knob" data-param="V4_Tune" id="knob-V4_Tune"></div>
+                <div class="knob-label">TUNE</div>
+            </div>
+            <div class="knob-wrap">
+                <div class="knob" data-param="V4_Attack" id="knob-V4_Attack"></div>
+                <div class="knob-label">ATK</div>
+            </div>
+            <div class="knob-wrap">
+                <div class="knob" data-param="V4_Decay" id="knob-V4_Decay"></div>
+                <div class="knob-label">DEC</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- V5: MID TOM -->
+    <div class="voice-panel">
+        <div class="voice-name">MID TOM</div>
+        <div class="knobs-row">
+            <div class="knob-wrap">
+                <div class="knob" data-param="V5_Level" id="knob-V5_Level"></div>
+                <div class="knob-label">LVL</div>
+            </div>
+            <div class="knob-wrap">
+                <div class="knob" data-param="V5_Pan" id="knob-V5_Pan"></div>
+                <div class="knob-label">PAN</div>
+            </div>
+            <div class="knob-wrap">
+                <div class="knob" data-param="V5_Tune" id="knob-V5_Tune"></div>
+                <div class="knob-label">TUNE</div>
+            </div>
+            <div class="knob-wrap">
+                <div class="knob" data-param="V5_Attack" id="knob-V5_Attack"></div>
+                <div class="knob-label">ATK</div>
+            </div>
+            <div class="knob-wrap">
+                <div class="knob" data-param="V5_Decay" id="knob-V5_Decay"></div>
+                <div class="knob-label">DEC</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- V6: HI TOM -->
+    <div class="voice-panel">
+        <div class="voice-name">HI TOM</div>
+        <div class="knobs-row">
+            <div class="knob-wrap">
+                <div class="knob" data-param="V6_Level" id="knob-V6_Level"></div>
+                <div class="knob-label">LVL</div>
+            </div>
+            <div class="knob-wrap">
+                <div class="knob" data-param="V6_Pan" id="knob-V6_Pan"></div>
+                <div class="knob-label">PAN</div>
+            </div>
+            <div class="knob-wrap">
+                <div class="knob" data-param="V6_Tune" id="knob-V6_Tune"></div>
+                <div class="knob-label">TUNE</div>
+            </div>
+            <div class="knob-wrap">
+                <div class="knob" data-param="V6_Attack" id="knob-V6_Attack"></div>
+                <div class="knob-label">ATK</div>
+            </div>
+            <div class="knob-wrap">
+                <div class="knob" data-param="V6_Decay" id="knob-V6_Decay"></div>
+                <div class="knob-label">DEC</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- V7: CLOSED HAT -->
+    <div class="voice-panel">
+        <div class="voice-name">C.HAT</div>
+        <div class="knobs-row">
+            <div class="knob-wrap">
+                <div class="knob" data-param="V7_Level" id="knob-V7_Level"></div>
+                <div class="knob-label">LVL</div>
+            </div>
+            <div class="knob-wrap">
+                <div class="knob" data-param="V7_Pan" id="knob-V7_Pan"></div>
+                <div class="knob-label">PAN</div>
+            </div>
+            <div class="knob-wrap">
+                <div class="knob" data-param="V7_Tune" id="knob-V7_Tune"></div>
+                <div class="knob-label">TUNE</div>
+            </div>
+            <div class="knob-wrap">
+                <div class="knob" data-param="V7_Attack" id="knob-V7_Attack"></div>
+                <div class="knob-label">ATK</div>
+            </div>
+            <div class="knob-wrap">
+                <div class="knob" data-param="V7_Decay" id="knob-V7_Decay"></div>
+                <div class="knob-label">DEC</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- V8: OPEN HAT -->
+    <div class="voice-panel">
+        <div class="voice-name">O.HAT</div>
+        <div class="knobs-row">
+            <div class="knob-wrap">
+                <div class="knob" data-param="V8_Level" id="knob-V8_Level"></div>
+                <div class="knob-label">LVL</div>
+            </div>
+            <div class="knob-wrap">
+                <div class="knob" data-param="V8_Pan" id="knob-V8_Pan"></div>
+                <div class="knob-label">PAN</div>
+            </div>
+            <div class="knob-wrap">
+                <div class="knob" data-param="V8_Tune" id="knob-V8_Tune"></div>
+                <div class="knob-label">TUNE</div>
+            </div>
+            <div class="knob-wrap">
+                <div class="knob" data-param="V8_Attack" id="knob-V8_Attack"></div>
+                <div class="knob-label">ATK</div>
+            </div>
+            <div class="knob-wrap">
+                <div class="knob" data-param="V8_Decay" id="knob-V8_Decay"></div>
+                <div class="knob-label">DEC</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- V9: RIDE -->
+    <div class="voice-panel">
+        <div class="voice-name">RIDE</div>
+        <div class="knobs-row">
+            <div class="knob-wrap">
+                <div class="knob" data-param="V9_Level" id="knob-V9_Level"></div>
+                <div class="knob-label">LVL</div>
+            </div>
+            <div class="knob-wrap">
+                <div class="knob" data-param="V9_Pan" id="knob-V9_Pan"></div>
+                <div class="knob-label">PAN</div>
+            </div>
+            <div class="knob-wrap">
+                <div class="knob" data-param="V9_Tune" id="knob-V9_Tune"></div>
+                <div class="knob-label">TUNE</div>
+            </div>
+            <div class="knob-wrap">
+                <div class="knob" data-param="V9_Attack" id="knob-V9_Attack"></div>
+                <div class="knob-label">ATK</div>
+            </div>
+            <div class="knob-wrap">
+                <div class="knob" data-param="V9_Decay" id="knob-V9_Decay"></div>
+                <div class="knob-label">DEC</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- V10: CRASH -->
+    <div class="voice-panel">
+        <div class="voice-name">CRASH</div>
+        <div class="knobs-row">
+            <div class="knob-wrap">
+                <div class="knob" data-param="V10_Level" id="knob-V10_Level"></div>
+                <div class="knob-label">LVL</div>
+            </div>
+            <div class="knob-wrap">
+                <div class="knob" data-param="V10_Pan" id="knob-V10_Pan"></div>
+                <div class="knob-label">PAN</div>
+            </div>
+            <div class="knob-wrap">
+                <div class="knob" data-param="V10_Tune" id="knob-V10_Tune"></div>
+                <div class="knob-label">TUNE</div>
+            </div>
+            <div class="knob-wrap">
+                <div class="knob" data-param="V10_Attack" id="knob-V10_Attack"></div>
+                <div class="knob-label">ATK</div>
+            </div>
+            <div class="knob-wrap">
+                <div class="knob" data-param="V10_Decay" id="knob-V10_Decay"></div>
+                <div class="knob-label">DEC</div>
+            </div>
+        </div>
+    </div>
+
+</div><!-- end #voice-grid -->
+
+<!-- ====================================================================
+     FX SECTION
+     ==================================================================== -->
+<div id="fx-section">
+    <div id="fx-label">FX</div>
+
+    <!-- Mode selector buttons -->
+    <div id="fx-mode-buttons">
+        <button class="fx-mode-btn active" data-mode="0">8-BIT</button>
+        <button class="fx-mode-btn" data-mode="1">TUBE</button>
+        <button class="fx-mode-btn" data-mode="2">CHORUS</button>
+        <button class="fx-mode-btn" data-mode="3">SLAP</button>
+    </div>
+
+    <div id="fx-divider"></div>
+
+    <!-- Panel 0: 8-Bit Crusher -->
+    <div class="fx-panel active" data-mode="0">
+        <div class="fx-panel-title">8-BIT</div>
+        <div class="fx-knobs">
+            <div class="fx-knob-wrap">
+                <div class="fx-knob" data-param="FX8_BitDepth" id="knob-FX8_BitDepth"></div>
+                <div class="fx-knob-label">BITS</div>
+            </div>
+            <div class="fx-knob-wrap">
+                <div class="fx-knob" data-param="FX8_SRReduce" id="knob-FX8_SRReduce"></div>
+                <div class="fx-knob-label">S.RATE</div>
+            </div>
+            <div class="fx-knob-wrap">
+                <div class="fx-knob" data-param="FX8_Drive" id="knob-FX8_Drive"></div>
+                <div class="fx-knob-label">DRIVE</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Panel 1: Tube Drive -->
+    <div class="fx-panel" data-mode="1">
+        <div class="fx-panel-title">TUBE</div>
+        <div class="fx-knobs">
+            <div class="fx-knob-wrap">
+                <div class="fx-knob" data-param="FXTube_Drive" id="knob-FXTube_Drive"></div>
+                <div class="fx-knob-label">DRIVE</div>
+            </div>
+            <div class="fx-knob-wrap">
+                <div class="fx-knob" data-param="FXTube_Tone" id="knob-FXTube_Tone"></div>
+                <div class="fx-knob-label">TONE</div>
+            </div>
+            <div class="fx-knob-wrap">
+                <div class="fx-knob" data-param="FXTube_Bias" id="knob-FXTube_Bias"></div>
+                <div class="fx-knob-label">BIAS</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Panel 2: Chorus -->
+    <div class="fx-panel" data-mode="2">
+        <div class="fx-panel-title">CHORUS</div>
+        <div class="fx-knobs">
+            <div class="fx-knob-wrap">
+                <div class="fx-knob" data-param="FXChorus_Rate" id="knob-FXChorus_Rate"></div>
+                <div class="fx-knob-label">RATE</div>
+            </div>
+            <div class="fx-knob-wrap">
+                <div class="fx-knob" data-param="FXChorus_Depth" id="knob-FXChorus_Depth"></div>
+                <div class="fx-knob-label">DEPTH</div>
+            </div>
+            <div class="fx-knob-wrap">
+                <div class="fx-knob" data-param="FXChorus_Mode" id="knob-FXChorus_Mode"></div>
+                <div class="fx-knob-label">MODE</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Panel 3: Slap Delay -->
+    <div class="fx-panel" data-mode="3">
+        <div class="fx-panel-title">SLAP</div>
+        <div class="fx-knobs">
+            <div class="fx-knob-wrap">
+                <div class="fx-knob" data-param="FXSlap_Time" id="knob-FXSlap_Time"></div>
+                <div class="fx-knob-label">TIME</div>
+            </div>
+            <div class="fx-knob-wrap">
+                <div class="fx-knob" data-param="FXSlap_Feedback" id="knob-FXSlap_Feedback"></div>
+                <div class="fx-knob-label">FDBK</div>
+            </div>
+            <div class="fx-knob-wrap">
+                <div class="fx-knob" data-param="FXSlap_Tone" id="knob-FXSlap_Tone"></div>
+                <div class="fx-knob-label">TONE</div>
+            </div>
+        </div>
+    </div>
+
+</div><!-- end #fx-section -->
+
+<!-- ====================================================================
+     JAVASCRIPT — Pattern #21: type="module" required for ES6 import
+     ==================================================================== -->
+<script type="module">
+import { getSliderState } from './js/juce/index.js';
+
+// ============================================================
+// Knob rotation math
+// Range: -135deg (min) to +135deg (max) = 270deg total sweep
+// ============================================================
+function normToRotation(norm) {
+    return -135 + norm * 270;
+}
+
+// ============================================================
+// Tooltip helper
+// ============================================================
+const tooltip = document.getElementById('value-tooltip');
+
+function showTooltip(x, y, text) {
+    tooltip.textContent = text;
+    tooltip.style.left = (x + 12) + 'px';
+    tooltip.style.top = (y - 20) + 'px';
+    tooltip.style.display = 'block';
+}
+
+function hideTooltip() {
+    tooltip.style.display = 'none';
+}
+
+// ============================================================
+// Knob binding — Pattern #15: valueChangedEvent callback has NO params
+//                Pattern #16: relative drag via frame-delta on Y axis
+// ============================================================
+function bindKnob(element) {
+    const paramId = element.dataset.param;
+    if (!paramId) return;
+
+    const state = getSliderState(paramId);
+    if (!state) {
+        console.warn('NineONine: no state for param ' + paramId);
+        return;
+    }
+
+    // Apply initial rotation
+    function updateVisual() {
+        const norm = state.getNormalisedValue();  // Pattern #15: read inside callback
+        const rot = normToRotation(norm);
+        element.style.transform = 'rotate(' + rot + 'deg)';
+    }
+
+    // Pattern #15: listener callback has NO parameters
+    state.valueChangedEvent.addListener(function() {
+        updateVisual();
+    });
+
+    updateVisual();
+
+    // ---- Drag handling (Pattern #16: relative/delta drag) ----
+    let isDragging = false;
+    let lastY = 0;
+    const DRAG_SENSITIVITY = 0.004; // normalize per pixel
+
+    element.addEventListener('mousedown', function(e) {
+        isDragging = true;
+        lastY = e.clientY;
+        e.preventDefault();
+
+        const norm = state.getNormalisedValue();
+        showTooltip(e.clientX, e.clientY, (norm * 100).toFixed(1) + '%');
+    });
+
+    document.addEventListener('mousemove', function(e) {
+        if (!isDragging) return;
+
+        // Pattern #16: delta from last frame, not absolute position
+        const delta = lastY - e.clientY;
+        lastY = e.clientY;
+
+        const currentNorm = state.getNormalisedValue();
+        const newNorm = Math.max(0.0, Math.min(1.0, currentNorm + delta * DRAG_SENSITIVITY));
+        state.setNormalisedValue(newNorm);
+
+        showTooltip(e.clientX, e.clientY, (newNorm * 100).toFixed(1) + '%');
+    });
+
+    document.addEventListener('mouseup', function() {
+        if (isDragging) {
+            isDragging = false;
+            hideTooltip();
+        }
+    });
+
+    // Double-click to reset to 50% (centre)
+    element.addEventListener('dblclick', function() {
+        state.setNormalisedValue(0.5);
+    });
+}
+
+// ============================================================
+// Bind all knobs
+// ============================================================
+document.querySelectorAll('.knob, .fx-knob, .global-knob').forEach(function(knob) {
+    bindKnob(knob);
+});
+
+// ============================================================
+// FX Mode panel switching
+// FXMode is AudioParameterChoice — use getSliderState, normalized 0-1 maps 0-3
+// ============================================================
+const fxModeState = getSliderState('FXMode');
+
+function setFXMode(modeIndex) {
+    // Show correct panel
+    document.querySelectorAll('.fx-panel').forEach(function(panel) {
+        const panelMode = parseInt(panel.dataset.mode);
+        panel.classList.toggle('active', panelMode === modeIndex);
+    });
+
+    // Highlight active button
+    document.querySelectorAll('.fx-mode-btn').forEach(function(btn) {
+        const btnMode = parseInt(btn.dataset.mode);
+        btn.classList.toggle('active', btnMode === modeIndex);
+    });
+}
+
+if (fxModeState) {
+    // Pattern #15: no parameters in listener
+    fxModeState.valueChangedEvent.addListener(function() {
+        const norm = fxModeState.getNormalisedValue();
+        const mode = Math.round(norm * 3);
+        setFXMode(mode);
+    });
+
+    // Initialize from current value
+    const initMode = Math.round(fxModeState.getNormalisedValue() * 3);
+    setFXMode(initMode);
+
+    // Button clicks set parameter
+    document.querySelectorAll('.fx-mode-btn').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            const mode = parseInt(btn.dataset.mode);
+            fxModeState.setNormalisedValue(mode / 3.0);
+        });
+    });
+} else {
+    console.warn('NineONine: FXMode state not found — FX panel switching disabled');
+}
+
+</script>
+
 </body>
 </html>

@@ -1381,7 +1381,7 @@ void NineONineAudioProcessor::applySlapDelay(juce::AudioBuffer<float>& buffer)
 //==============================================================================
 juce::AudioProcessorEditor* NineONineAudioProcessor::createEditor()
 {
-    return new NineONineAudioProcessorEditor(*this);
+    return new NineONineEditor(*this);
 }
 
 //==============================================================================

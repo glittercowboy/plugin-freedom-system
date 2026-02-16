@@ -4,28 +4,45 @@
 #include "PluginProcessor.h"
 
 //==============================================================================
-// NineONineAudioProcessorEditor
-// Stage 1: WebView shell with placeholder UI
-// Stage 3 will add: full 909 UI with all 70 parameter bindings
+// NineONineEditor
+// Stage 3: Full WebView UI with all 70 parameter bindings
+//
+// CRITICAL MEMBER DECLARATION ORDER (Pattern #11)
+// Members are destroyed in REVERSE order of declaration.
+// Attachments must be destroyed BEFORE webView and relays.
+//
+// ORDER: sliderRelays -> webView -> sliderAttachments
 //==============================================================================
-class NineONineAudioProcessorEditor : public juce::AudioProcessorEditor
+class NineONineEditor : public juce::AudioProcessorEditor
 {
 public:
-    explicit NineONineAudioProcessorEditor(NineONineAudioProcessor&);
-    ~NineONineAudioProcessorEditor() override;
+    explicit NineONineEditor(NineONineAudioProcessor&);
+    ~NineONineEditor() override;
 
-    void paint(juce::Graphics&) override;
+    void paint(juce::Graphics&) override {}
     void resized() override;
 
 private:
     NineONineAudioProcessor& processorRef;
 
-    // Resource provider for WebView (Pattern 8 - explicit URL mapping)
-    std::optional<juce::WebBrowserComponent::Resource> getResource(const juce::String& url);
+    // =========================================================================
+    // 1. RELAYS FIRST — no dependencies (Pattern #11)
+    // All 70 parameters use WebSliderRelay (works for float, int, and choice)
+    // =========================================================================
+    std::vector<std::unique_ptr<juce::WebSliderRelay>> sliderRelays;
 
-    // WebView members - order: Relays -> WebView -> Attachments (Pattern 11)
-    // Stage 1: No relays or attachments yet - added in Stage 3 (GUI)
+    // =========================================================================
+    // 2. WEBVIEW SECOND — depends on relays via withOptionsFrom() (Pattern #11)
+    // =========================================================================
     std::unique_ptr<juce::WebBrowserComponent> webView;
 
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(NineONineAudioProcessorEditor)
+    // =========================================================================
+    // 3. ATTACHMENTS LAST — depend on both relays and webView (Pattern #11)
+    // =========================================================================
+    std::vector<std::unique_ptr<juce::WebSliderParameterAttachment>> sliderAttachments;
+
+    // Resource provider for WebView (Pattern #8 - explicit URL mapping)
+    std::optional<juce::WebBrowserComponent::Resource> getResource(const juce::String& url);
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(NineONineEditor)
 };
