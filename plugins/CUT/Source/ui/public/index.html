@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CUT</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    body {
+      background: #ffffff;
+      color: #1a1a1a;
+      user-select: none;
+      -webkit-user-select: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    #knob-canvas {
+      display: block;
+      cursor: ns-resize;
+      width: 220px;
+      height: 220px;
+    }
+
+    #label {
+      position: absolute;
+      bottom: 20px;
+      left: 20px;
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      color: #1a1a1a;
+      line-height: 1;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="knob-canvas" width="220" height="220"></canvas>
+  <div id="label">CUT</div>
+
+  <script type="module">
+    import { getSliderState } from "./js/juce/index.js";
+
+    const canvas = document.getElementById("knob-canvas");
+    const ctx = canvas.getContext("2d");
+
+    // Canvas dimensions
+    const W = 220;
+    const H = 220;
+    const cx = W / 2;
+    const cy = H / 2;
+
+    // Knob geometry
+    const START_ANGLE_DEG = 135;
+    const END_ANGLE_DEG = 405;     // 135 + 270
+    const RANGE_DEG = 270;
+
+    const TRACK_RADIUS = 90;
+    const TRACK_WIDTH = 14;
+    const CIRCLE_RADIUS = 72;
+    const DOT_RADIUS = 5;
+    const DOT_DIST = 82;
+
+    // Drag state
+    let isDragging = false;
+    let lastY = 0;
+    const DRAG_SENSITIVITY = 250; // px for full 0->1
+
+    // Colours
+    const TRACK_INACTIVE = "#e0e0e0";
+    const TRACK_ACTIVE   = "#1a1a1a";
+    const CIRCLE_FILL    = "#ffffff";
+    const CIRCLE_STROKE  = "#1a1a1a";
+    const DOT_COLOUR     = "#1a1a1a";
+
+    // Get JUCE parameter binding
+    const cutState = getSliderState("CUT");
+
+    function degToRad(deg) {
+      return (deg * Math.PI) / 180;
+    }
+
+    function render() {
+      const normValue = cutState.getNormalisedValue();
+
+      ctx.clearRect(0, 0, W, H);
+
+      const startRad = degToRad(START_ANGLE_DEG);
+      const endRad   = degToRad(END_ANGLE_DEG);
+      const valueRad = degToRad(START_ANGLE_DEG + normValue * RANGE_DEG);
+
+      // --- Inactive track (full arc) ---
+      ctx.beginPath();
+      ctx.arc(cx, cy, TRACK_RADIUS, startRad, endRad);
+      ctx.strokeStyle = TRACK_INACTIVE;
+      ctx.lineWidth   = TRACK_WIDTH;
+      ctx.lineCap     = "round";
+      ctx.stroke();
+
+      // --- Active track (value arc) ---
+      if (normValue > 0) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, TRACK_RADIUS, startRad, valueRad);
+        ctx.strokeStyle = TRACK_ACTIVE;
+        ctx.lineWidth   = TRACK_WIDTH;
+        ctx.lineCap     = "round";
+        ctx.stroke();
+      }
+
+      // --- Centre circle ---
+      ctx.beginPath();
+      ctx.arc(cx, cy, CIRCLE_RADIUS, 0, Math.PI * 2);
+      ctx.fillStyle   = CIRCLE_FILL;
+      ctx.fill();
+      ctx.strokeStyle = CIRCLE_STROKE;
+      ctx.lineWidth   = 2;
+      ctx.stroke();
+
+      // --- Indicator dot ---
+      const dotX = cx + Math.cos(valueRad) * DOT_DIST;
+      const dotY = cy + Math.sin(valueRad) * DOT_DIST;
+      ctx.beginPath();
+      ctx.arc(dotX, dotY, DOT_RADIUS, 0, Math.PI * 2);
+      ctx.fillStyle = DOT_COLOUR;
+      ctx.fill();
+    }
+
+    // --- Drag interaction (relative / frame-delta pattern) ---
+    canvas.addEventListener("mousedown", (e) => {
+      isDragging = true;
+      lastY = e.clientY;
+      cutState.sliderDragStarted();
+      e.preventDefault();
+    });
+
+    document.addEventListener("mousemove", (e) => {
+      if (!isDragging) return;
+
+      const deltaY = lastY - e.clientY;          // positive = drag up = increase
+      lastY = e.clientY;
+
+      const delta = deltaY / DRAG_SENSITIVITY;
+      const current = cutState.getNormalisedValue();
+      const newValue = Math.max(0, Math.min(1, current + delta));
+
+      cutState.setNormalisedValue(newValue);
+      render();
+    });
+
+    document.addEventListener("mouseup", () => {
+      if (isDragging) {
+        isDragging = false;
+        cutState.sliderDragEnded();
+      }
+    });
+
+    // --- External changes (automation, preset load) ---
+    // Pattern 15: valueChangedEvent passes NO parameters; read via getNormalisedValue()
+    cutState.valueChangedEvent.addListener(() => {
+      render();
+    });
+
+    // Initial render
+    render();
+  </script>
+</body>
+</html>

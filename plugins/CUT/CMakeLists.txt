@@ -28,9 +28,18 @@ target_include_directories(CUT
         Source
 )
 
+# WebView UI Resources
+juce_add_binary_data(CUT_UIResources
+    SOURCES
+        Source/ui/public/index.html
+        Source/ui/public/js/juce/index.js
+        Source/ui/public/js/juce/check_native_interop.js
+)
+
 # Required JUCE modules
 target_link_libraries(CUT
     PRIVATE
+        CUT_UIResources
         juce::juce_audio_basics
         juce::juce_audio_devices
         juce::juce_audio_formats
@@ -58,24 +67,6 @@ juce_generate_juce_header(CUT)
 target_compile_definitions(CUT
     PUBLIC
         JUCE_VST3_CAN_REPLACE_VST2=0
+        JUCE_WEB_BROWSER=1
+        JUCE_USE_CURL=0
 )
-
-# WebView UI Resources (uncommented by gui-agent in Stage 3)
-# juce_add_binary_data(CUT_UIResources
-#     SOURCES
-#         Source/ui/public/index.html
-#         Source/ui/public/js/juce/index.js
-#         Source/ui/public/js/juce/check_native_interop.js
-# )
-#
-# target_link_libraries(CUT
-#     PRIVATE
-#         CUT_UIResources
-# )
-
-# WebView support (uncommented by gui-agent in Stage 3)
-# target_compile_definitions(CUT
-#     PUBLIC
-#         JUCE_WEB_BROWSER=1
-#         JUCE_USE_CURL=0
-# )
