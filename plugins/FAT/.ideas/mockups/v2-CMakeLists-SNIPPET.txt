@@ -1,0 +1,58 @@
+# =============================================================================
+# FAT Plugin — WebView UI CMake Configuration Snippet
+# Mockup version: v2
+# Generated: 2026-03-20
+#
+# INSTRUCTIONS FOR gui-agent (Stage 3 - GUI):
+#   1. Copy Source/ui/public/index.html  from v2-ui.html
+#   2. Copy JUCE frontend library        to Source/ui/public/js/juce/index.js
+#      (find it in JUCE module at: modules/juce_gui_extra/native/javascript/index.js)
+#   3. Append this snippet to plugins/FAT/CMakeLists.txt
+#   4. Re-run CMake configure
+#
+# The ${PRODUCT_NAME} variable expands to the plugin target name as defined
+# in the parent juce_add_plugin() call.
+# =============================================================================
+
+# Bundle WebView UI files as binary data linked into the plugin
+juce_add_binary_data(${PRODUCT_NAME}_UIResources
+    SOURCES
+        Source/ui/public/index.html
+        Source/ui/public/js/juce/index.js
+        # Add additional assets here if needed (fonts, images, etc.)
+        # NOTE: The FAT logo is base64-embedded in index.html — no separate
+        #       image file is required.
+)
+
+# Link UI resources and required modules to the plugin target
+target_link_libraries(${PRODUCT_NAME}
+    PRIVATE
+        ${PRODUCT_NAME}_UIResources
+        juce::juce_gui_extra        # Required for juce::WebBrowserComponent
+)
+
+# Compile definitions required for WebView support
+target_compile_definitions(${PRODUCT_NAME}
+    PUBLIC
+        JUCE_WEB_BROWSER=1          # Enable WebBrowserComponent
+        JUCE_USE_CURL=0             # Disable CURL (not needed for local resource provider)
+)
+
+# =============================================================================
+# Notes for gui-agent
+# =============================================================================
+#
+# BinaryData symbol names (used in resourceProvider in PluginEditor.cpp):
+#   index.html        -> BinaryData::index_html        / BinaryData::index_htmlSize
+#   js/juce/index.js  -> BinaryData::juce_index_js     / BinaryData::juce_index_jsSize
+#
+# JUCE transforms filenames: dots become underscores, slashes become underscores.
+# Verify actual symbol names after first cmake build with:
+#   grep "extern const char\*" build/FAT_artefacts/JuceLibraryCode/BinaryData.h
+#
+# Parameter IDs in APVTS must match relay constructor strings exactly:
+#   "attack", "release", "width", "distortion", "sub_boost"
+#
+# wav_path is NOT an APVTS parameter — save/restore via getStateInformation /
+# setStateInformation using a juce::ValueTree or raw XML.
+# =============================================================================
