@@ -1,0 +1,135 @@
+window:
+  width: 700
+  height: 530
+  resizable: false
+  title: "FAT - 808 Bass Processor"
+
+styling:
+  colors:
+    background: "#0d1117"
+    panel_background: "#111820"
+    border: "#1e2d3d"
+    accent_green: "#39ff14"
+    accent_cyan: "#00d4ff"
+    accent_amber: "#ff8c00"
+    foreground: "#e8f4e8"
+    muted: "#4a6a4a"
+    knob_body: "#1a2535"
+    knob_highlight: "#2a3f55"
+    waveform_glow: "#39ff14"
+    header_bg: "#0a0f14"
+    footer_bg: "#0a0f14"
+  fonts:
+    primary: "'Inter', 'SF Pro Display', Arial, sans-serif"
+    mono: "'JetBrains Mono', 'SF Mono', 'Courier New', monospace"
+
+layout:
+  header:
+    y: 0
+    height: 70
+  divider_top:
+    y: 70
+    height: 1
+  waveform_panel:
+    x: 20
+    y: 80
+    width: 660
+    height: 185
+  knob_section:
+    y: 280
+    height: 200
+  divider_bottom:
+    y: 480
+    height: 1
+  footer:
+    y: 481
+    height: 49
+
+controls:
+  - id: attack
+    type: slider
+    label: "ATTACK"
+    position: { x: 55, y: 295 }
+    size: { width: 80, height: 140 }
+    range: [0.001, 0.5]
+    default: 0.02
+    unit: "ms"
+    display_multiplier: 1000
+    arc_color: "#39ff14"
+    knob_diameter: 80
+
+  - id: release
+    type: slider
+    label: "RELEASE"
+    position: { x: 175, y: 295 }
+    size: { width: 80, height: 140 }
+    range: [0.001, 2.0]
+    default: 0.05
+    unit: "ms"
+    display_multiplier: 1000
+    arc_color: "#39ff14"
+    knob_diameter: 80
+
+  - id: width
+    type: slider
+    label: "WIDTH"
+    position: { x: 305, y: 295 }
+    size: { width: 80, height: 140 }
+    range: [-1.0, 1.0]
+    default: 0.0
+    unit: "%"
+    display_multiplier: 100
+    arc_color: "#00d4ff"
+    knob_diameter: 80
+
+  - id: distortion
+    type: slider
+    label: "DISTORTION"
+    position: { x: 435, y: 295 }
+    size: { width: 80, height: 140 }
+    range: [0.0, 1.0]
+    default: 0.0
+    unit: "%"
+    display_multiplier: 100
+    arc_color: "#ff8c00"
+    knob_diameter: 80
+
+  - id: sub_boost
+    type: slider
+    label: "SUB BOOST"
+    position: { x: 565, y: 295 }
+    size: { width: 80, height: 140 }
+    range: [0.0, 12.0]
+    default: 0.0
+    unit: "dB"
+    display_multiplier: 1
+    arc_color: "#39ff14"
+    knob_diameter: 80
+
+special_elements:
+  - id: waveform_display
+    type: canvas
+    position: { x: 30, y: 90 }
+    size: { width: 640, height: 155 }
+
+  - id: load_sample_button
+    type: button
+    label: "LOAD SAMPLE"
+    position: { x: 270, y: 215 }
+    size: { width: 160, height: 28 }
+
+  - id: active_indicator
+    type: status_light
+    position: { x: 620, y: 26 }
+    color: "#39ff14"
+    label: "ACTIVE"
+
+  - id: status_footer
+    type: label
+    position: { x: 20, y: 495 }
+    content: "MONO  44.1 kHz"
+
+  - id: version_label
+    type: label
+    position: { x: 655, y: 495 }
+    content: "v1.0.0"
