@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FAT - 808 Bass Processor UI Mockup v2</title>
+  <style>
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: default;
+      overflow: hidden;
+      background: #0a0d10;
+      font-family: 'Inter', 'SF Pro Display', Arial, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+    }
+
+    .plugin-shell {
+      width: 700px;
+      height: 530px;
+      background: #0d1117;
+      border-radius: 12px;
+      border: 1px solid #1e2d3d;
+      box-shadow:
+        0 0 0 1px #0a1520,
+        0 0 30px rgba(57, 255, 20, 0.04),
+        0 20px 60px rgba(0, 0, 0, 0.8),
+        inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* ── HEADER ─────────────────────────────────────── */
+    .header {
+      height: 70px;
+      background: linear-gradient(180deg, #0e1520 0%, #0a1018 100%);
+      display: flex;
+      align-items: center;
+      padding: 0 22px;
+      flex-shrink: 0;
+      gap: 14px;
+      border-bottom: 1px solid #1a2535;
+    }
+
+    /* Logo image — replaces the old green icon box + text */
+    .logo-img {
+      height: 45px;
+      width: auto;
+      display: block;
+      flex-shrink: 0;
+      /* Tint white/cream wordmark to neon green #39ff14 */
+      filter: brightness(0) saturate(100%) invert(74%) sepia(93%) saturate(427%) hue-rotate(68deg) brightness(112%) contrast(119%);
+    }
+
+    .header-subtitle {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding-bottom: 3px;
+    }
+
+    .plugin-subtitle {
+      font-size: 9.5px;
+      font-weight: 500;
+      color: #3d5a3d;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+    }
+
+    .header-spacer { flex: 1; }
+
+    .active-indicator {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 10px;
+      font-weight: 600;
+      color: #39ff14;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      opacity: 0.9;
+    }
+
+    .active-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #39ff14;
+      box-shadow:
+        0 0 6px #39ff14,
+        0 0 12px rgba(57, 255, 20, 0.5);
+      animation: pulse 2.4s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; box-shadow: 0 0 6px #39ff14, 0 0 12px rgba(57, 255, 20, 0.5); }
+      50% { opacity: 0.7; box-shadow: 0 0 4px #39ff14, 0 0 8px rgba(57, 255, 20, 0.3); }
+    }
+
+    /* ── WAVEFORM PANEL ──────────────────────────────── */
+    .waveform-section {
+      padding: 16px 20px 0;
+      flex-shrink: 0;
+    }
+
+    .waveform-panel {
+      background: linear-gradient(180deg, #080d12 0%, #060b0f 100%);
+      border-radius: 8px;
+      border: 1px solid #162030;
+      height: 178px;
+      position: relative;
+      overflow: hidden;
+      box-shadow:
+        inset 0 2px 8px rgba(0, 0, 0, 0.6),
+        0 0 0 1px rgba(57, 255, 20, 0.03);
+    }
+
+    .waveform-panel canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .waveform-freq-label {
+      position: absolute;
+      bottom: 10px;
+      font-size: 9px;
+      font-weight: 500;
+      color: #2a5a3a;
+      letter-spacing: 1px;
+      font-family: 'JetBrains Mono', 'SF Mono', 'Courier New', monospace;
+    }
+
+    .waveform-freq-label.left { left: 12px; }
+    .waveform-freq-label.right { right: 12px; }
+
+    .load-sample-area {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(180deg, transparent 0%, rgba(6, 11, 15, 0.9) 100%);
+      cursor: pointer;
+    }
+
+    .load-sample-btn {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: #2a6a4a;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      border: 1px solid #1a3a2a;
+      border-radius: 4px;
+      padding: 5px 14px;
+      background: rgba(20, 40, 30, 0.6);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .load-sample-btn:hover {
+      color: #39ff14;
+      border-color: #2a6a3a;
+      background: rgba(30, 60, 40, 0.7);
+      box-shadow: 0 0 8px rgba(57, 255, 20, 0.1);
+    }
+
+    .load-sample-btn:active {
+      transform: scale(0.97);
+    }
+
+    .filename-display {
+      font-size: 9px;
+      color: #4a8a5a;
+      letter-spacing: 1px;
+      font-family: 'JetBrains Mono', 'SF Mono', monospace;
+      display: none;
+      margin-left: 10px;
+    }
+
+    /* ── KNOB SECTION ────────────────────────────────── */
+    .knob-section {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 30px;
+      gap: 0;
+    }
+
+    .knob-group {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+    }
+
+    .knob-label {
+      font-size: 8.5px;
+      font-weight: 700;
+      color: #3a6a4a;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .knob-wrapper {
+      position: relative;
+      width: 80px;
+      height: 80px;
+      cursor: ns-resize;
+    }
+
+    .knob-canvas {
+      width: 80px;
+      height: 80px;
+      display: block;
+    }
+
+    .knob-value {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: #39ff14;
+      letter-spacing: 1px;
+      text-align: center;
+      font-family: 'JetBrains Mono', 'SF Mono', 'Courier New', monospace;
+      text-shadow: 0 0 8px rgba(57, 255, 20, 0.5);
+      min-height: 14px;
+    }
+
+    /* ── DIVIDERS ────────────────────────────────────── */
+    .divider {
+      height: 1px;
+      background: linear-gradient(90deg, transparent 0%, #1a2535 15%, #1a2535 85%, transparent 100%);
+      flex-shrink: 0;
+      margin: 0 8px;
+    }
+
+    /* ── FOOTER ──────────────────────────────────────── */
+    .footer {
+      height: 42px;
+      background: linear-gradient(180deg, #0a1018 0%, #080d12 100%);
+      display: flex;
+      align-items: center;
+      padding: 0 20px;
+      flex-shrink: 0;
+    }
+
+    .footer-status {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .footer-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 9px;
+      font-weight: 500;
+      color: #3a5a4a;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+    }
+
+    .footer-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #2a5a3a;
+      box-shadow: 0 0 4px rgba(57, 255, 20, 0.3);
+    }
+
+    .footer-spacer { flex: 1; }
+
+    .footer-version {
+      font-size: 9px;
+      color: #2a4a3a;
+      letter-spacing: 1px;
+      font-family: 'JetBrains Mono', 'SF Mono', monospace;
+    }
+  </style>
+</head>
+<body>
+
+<div class="plugin-shell">
+
+  <!-- HEADER -->
+  <div class="header">
+    <!-- Real FAT logo image, tinted neon green via CSS filter -->
+    <img
+      class="logo-img"
+      src="../../assets/fat-logo.jpg"
+      alt="FAT"
+    />
+    <div class="header-subtitle">
+      <div class="plugin-subtitle">808 Bass Processor</div>
+    </div>
+    <div class="header-spacer"></div>
+    <div class="active-indicator">
+      <div class="active-dot"></div>
+      ACTIVE
+    </div>
+  </div>
+
+  <!-- WAVEFORM SECTION -->
+  <div class="waveform-section">
+    <div class="waveform-panel" id="waveformPanel">
+      <canvas id="waveformCanvas"></canvas>
+      <div class="waveform-freq-label left">20 Hz</div>
+      <div class="waveform-freq-label right">200 Hz</div>
+      <div class="load-sample-area" id="loadSampleArea">
+        <div class="load-sample-btn" id="loadSampleBtn">LOAD SAMPLE</div>
+        <div class="filename-display" id="filenameDisplay"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- KNOB SECTION -->
+  <div class="knob-section">
+
+    <div class="knob-group">
+      <div class="knob-label">Attack</div>
+      <div class="knob-wrapper" data-param="attack" data-min="0.001" data-max="0.5" data-default="0.02" data-arc-color="#39ff14" data-bidirectional="false">
+        <canvas class="knob-canvas" width="80" height="80"></canvas>
+      </div>
+      <div class="knob-value" id="val-attack">20ms</div>
+    </div>
+
+    <div class="knob-group">
+      <div class="knob-label">Release</div>
+      <div class="knob-wrapper" data-param="release" data-min="0.001" data-max="2.0" data-default="0.05" data-arc-color="#39ff14" data-bidirectional="false">
+        <canvas class="knob-canvas" width="80" height="80"></canvas>
+      </div>
+      <div class="knob-value" id="val-release">50ms</div>
+    </div>
+
+    <div class="knob-group">
+      <div class="knob-label">Width</div>
+      <!-- Width: range -1 to +1, default 0 (center = 0%) -->
+      <div class="knob-wrapper" data-param="width" data-min="-1.0" data-max="1.0" data-default="0.0" data-arc-color="#00d4ff" data-bidirectional="true">
+        <canvas class="knob-canvas" width="80" height="80"></canvas>
+      </div>
+      <div class="knob-value" id="val-width">0%</div>
+    </div>
+
+    <div class="knob-group">
+      <div class="knob-label">Distortion</div>
+      <div class="knob-wrapper" data-param="distortion" data-min="0.0" data-max="1.0" data-default="0.0" data-arc-color="#ff8c00" data-bidirectional="false">
+        <canvas class="knob-canvas" width="80" height="80"></canvas>
+      </div>
+      <div class="knob-value" id="val-distortion">0%</div>
+    </div>
+
+    <div class="knob-group">
+      <div class="knob-label">Sub Boost</div>
+      <div class="knob-wrapper" data-param="sub_boost" data-min="0.0" data-max="12.0" data-default="0.0" data-arc-color="#39ff14" data-bidirectional="false">
+        <canvas class="knob-canvas" width="80" height="80"></canvas>
+      </div>
+      <div class="knob-value" id="val-sub_boost">0.0dB</div>
+    </div>
+
+  </div>
+
+  <!-- DIVIDER -->
+  <div class="divider"></div>
+
+  <!-- FOOTER -->
+  <div class="footer">
+    <div class="footer-status">
+      <div class="footer-item">
+        <div class="footer-dot"></div>
+        MONO
+      </div>
+      <div class="footer-item">
+        <div class="footer-dot"></div>
+        44.1 kHz
+      </div>
+    </div>
+    <div class="footer-spacer"></div>
+    <div class="footer-version">v2.0.0</div>
+  </div>
+
+</div>
+
+<script>
+  // ── Context menu disabled (REQUIRED for WebView) ──────────────────────────
+  document.addEventListener("contextmenu", (e) => {
+    e.preventDefault();
+    return false;
+  });
+
+  // ── Mock JUCE backend ─────────────────────────────────────────────────────
+  const paramState = {
+    attack:     { value: 0.02,  min: 0.001, max: 0.5  },
+    release:    { value: 0.05,  min: 0.001, max: 2.0  },
+    width:      { value: 0.0,   min: -1.0,  max: 1.0  },
+    distortion: { value: 0.0,   min: 0.0,   max: 1.0  },
+    sub_boost:  { value: 0.0,   min: 0.0,   max: 12.0 }
+  };
+
+  function toNorm(id, val) {
+    const p = paramState[id];
+    return (val - p.min) / (p.max - p.min);
+  }
+  function fromNorm(id, norm) {
+    const p = paramState[id];
+    return p.min + norm * (p.max - p.min);
+  }
+
+  window.__JUCE__ = {
+    postMessage: (msg) => {
+      console.log("[JUCE]", JSON.stringify(msg));
+    }
+  };
+
+  function sendParamChange(paramId, normalizedValue) {
+    if (window.__JUCE__) {
+      window.__JUCE__.postMessage({
+        type: "parameterChanged",
+        paramId: paramId,
+        value: normalizedValue
+      });
+    }
+  }
+
+  function sendLoadSample() {
+    if (window.__JUCE__) {
+      window.__JUCE__.postMessage({ type: "loadSample" });
+    }
+  }
+
+  // ── Value display formatting ──────────────────────────────────────────────
+  function formatValue(paramId, value) {
+    switch (paramId) {
+      case "attack":
+        return (value * 1000).toFixed(1) + "ms";
+      case "release":
+        return value < 1.0
+          ? (value * 1000).toFixed(0) + "ms"
+          : value.toFixed(2) + "s";
+      case "width": {
+        const pct = Math.round(value * 100);
+        return (pct > 0 ? "+" : "") + pct + "%";
+      }
+      case "distortion":
+        return Math.round(value * 100) + "%";
+      case "sub_boost":
+        return value.toFixed(1) + "dB";
+      default:
+        return value.toFixed(2);
+    }
+  }
+
+  // ── Flat knob rendering ───────────────────────────────────────────────────
+  //
+  // Arc geometry (standard audio convention):
+  //   Min  = 7 o'clock = 225° from top (clockwise) = 225 - 90 = 135° in canvas coords
+  //   Max  = 5 o'clock = 315° from top              = 315 - 90 = 225° in canvas coords (= 135 + 270)
+  //   Sweep = 270° clockwise
+  //
+  // In canvas, angle 0 = 3 o'clock, positive = clockwise.
+  // "Top" (12 o'clock) = -PI/2 = -90°.
+  // So: START_CANVAS = (225 - 90) * PI/180 = 135° * PI/180
+
+  const DEG  = Math.PI / 180;
+  const START_CANVAS = 135 * DEG;   // canvas angle for min position (7 o'clock)
+  const SWEEP        = 270 * DEG;   // total arc sweep
+
+  function drawFlatKnob(canvas, normValue, arcColor, isBidirectional) {
+    const ctx = canvas.getContext("2d");
+    const W   = canvas.width;
+    const H   = canvas.height;
+    const cx  = W / 2;
+    const cy  = H / 2;
+
+    // Radii
+    const trackR  = W / 2 - 5;    // track arc radius
+    const bodyR   = trackR - 7;   // flat circle body
+    const dotR    = bodyR - 5;    // indicator dot orbit radius
+
+    ctx.clearRect(0, 0, W, H);
+
+    // ── Track ring (dim, full 270° range) ────────────────────────────────
+    ctx.beginPath();
+    ctx.arc(cx, cy, trackR, START_CANVAS, START_CANVAS + SWEEP, false);
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.10)";
+    ctx.lineWidth   = 3;
+    ctx.lineCap     = "round";
+    ctx.stroke();
+
+    // ── Value arc ────────────────────────────────────────────────────────
+    if (isBidirectional) {
+      // Center = 12 o'clock position in the arc
+      // At normValue = 0.5, angle = START_CANVAS + SWEEP * 0.5 (center of sweep)
+      // Arc goes from center outward in the direction of deviation
+      const centerAngle = START_CANVAS + SWEEP * 0.5;
+      const valueAngle  = START_CANVAS + SWEEP * normValue;
+
+      if (Math.abs(normValue - 0.5) > 0.005) {
+        const arcStart = Math.min(centerAngle, valueAngle);
+        const arcEnd   = Math.max(centerAngle, valueAngle);
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, trackR, arcStart, arcEnd, false);
+        ctx.strokeStyle = arcColor;
+        ctx.lineWidth   = 3;
+        ctx.lineCap     = "round";
+        ctx.shadowColor = arcColor;
+        ctx.shadowBlur  = 10;
+        ctx.stroke();
+        ctx.shadowBlur  = 0;
+      }
+    } else {
+      // Standard: fill from min (START_CANVAS) to current value angle
+      if (normValue > 0.005) {
+        const valueAngle = START_CANVAS + SWEEP * normValue;
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, trackR, START_CANVAS, valueAngle, false);
+        ctx.strokeStyle = arcColor;
+        ctx.lineWidth   = 3;
+        ctx.lineCap     = "round";
+        ctx.shadowColor = arcColor;
+        ctx.shadowBlur  = 10;
+        ctx.stroke();
+        ctx.shadowBlur  = 0;
+      }
+    }
+
+    // ── Flat knob body ────────────────────────────────────────────────────
+    // Solid dark circle — no gradients, no 3D
+    ctx.beginPath();
+    ctx.arc(cx, cy, bodyR, 0, Math.PI * 2);
+    ctx.fillStyle = "#1a1f2e";
+    ctx.fill();
+
+    // Very subtle inner ring for edge definition
+    ctx.beginPath();
+    ctx.arc(cx, cy, bodyR, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.07)";
+    ctx.lineWidth   = 1;
+    ctx.stroke();
+
+    // ── Indicator dot at knob edge ────────────────────────────────────────
+    // Small bright dot on the body perimeter at the current value angle
+    const indicAngle = START_CANVAS + SWEEP * normValue;
+    const dotX = cx + Math.cos(indicAngle) * dotR;
+    const dotY = cy + Math.sin(indicAngle) * dotR;
+
+    // Outer glow ring
+    ctx.beginPath();
+    ctx.arc(dotX, dotY, 4, 0, Math.PI * 2);
+    ctx.fillStyle = arcColor;
+    ctx.shadowColor = arcColor;
+    ctx.shadowBlur  = 12;
+    ctx.fill();
+    ctx.shadowBlur  = 0;
+
+    // Bright center
+    ctx.beginPath();
+    ctx.arc(dotX, dotY, 2, 0, Math.PI * 2);
+    ctx.fillStyle = "#ffffff";
+    ctx.fill();
+  }
+
+  // ── Knob interaction ──────────────────────────────────────────────────────
+  const knobWrappers = document.querySelectorAll(".knob-wrapper");
+
+  knobWrappers.forEach(wrapper => {
+    const paramId       = wrapper.dataset.param;
+    const minVal        = parseFloat(wrapper.dataset.min);
+    const maxVal        = parseFloat(wrapper.dataset.max);
+    const defVal        = parseFloat(wrapper.dataset.default);
+    const arcColor      = wrapper.dataset.arcColor;
+    const isBidirect    = wrapper.dataset.bidirectional === "true";
+    const canvas        = wrapper.querySelector(".knob-canvas");
+    const valEl         = document.getElementById("val-" + paramId);
+
+    let normValue = toNorm(paramId, defVal);
+    let dragging  = false;
+    let startY    = 0;
+    let startNorm = 0;
+
+    function render() {
+      drawFlatKnob(canvas, normValue, arcColor, isBidirect);
+      const v = fromNorm(paramId, normValue);
+      valEl.textContent = formatValue(paramId, v);
+    }
+
+    render();
+
+    canvas.addEventListener("mousedown", (e) => {
+      dragging  = true;
+      startY    = e.clientY;
+      startNorm = normValue;
+      document.body.style.cursor = "ns-resize";
+      e.preventDefault();
+    });
+
+    document.addEventListener("mousemove", (e) => {
+      if (!dragging) return;
+      const dy = startY - e.clientY;
+      const sensitivity = e.shiftKey ? 0.002 : 0.006;
+      normValue = Math.max(0, Math.min(1, startNorm + dy * sensitivity));
+      render();
+      sendParamChange(paramId, normValue);
+      e.preventDefault();
+    });
+
+    document.addEventListener("mouseup", () => {
+      if (dragging) {
+        dragging = false;
+        document.body.style.cursor = "default";
+      }
+    });
+
+    // Double-click to reset to default
+    canvas.addEventListener("dblclick", () => {
+      normValue = toNorm(paramId, defVal);
+      render();
+      sendParamChange(paramId, normValue);
+    });
+  });
+
+  // ── Waveform display ──────────────────────────────────────────────────────
+  function initWaveform() {
+    const panel  = document.getElementById("waveformPanel");
+    const canvas = document.getElementById("waveformCanvas");
+
+    function resize() {
+      canvas.width  = panel.clientWidth;
+      canvas.height = panel.clientHeight;
+      drawWaveform();
+    }
+
+    function drawWaveform(sampleData) {
+      const ctx = canvas.getContext("2d");
+      const W   = canvas.width;
+      const H   = canvas.height;
+      if (W === 0 || H === 0) return;
+
+      ctx.clearRect(0, 0, W, H);
+
+      // Background grid lines (subtle)
+      ctx.strokeStyle = "rgba(57, 255, 20, 0.03)";
+      ctx.lineWidth = 1;
+      for (let i = 1; i < 4; i++) {
+        ctx.beginPath();
+        ctx.moveTo(0, H * i / 4);
+        ctx.lineTo(W, H * i / 4);
+        ctx.stroke();
+      }
+      for (let i = 1; i < 6; i++) {
+        ctx.beginPath();
+        ctx.moveTo(W * i / 6, 0);
+        ctx.lineTo(W * i / 6, H);
+        ctx.stroke();
+      }
+
+      // Center line
+      ctx.strokeStyle = "rgba(57, 255, 20, 0.06)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, H / 2);
+      ctx.lineTo(W, H / 2);
+      ctx.stroke();
+
+      const drawH = H - 40;
+      const midY  = drawH / 2 + 8;
+
+      if (sampleData && sampleData.length > 0) {
+        const step  = sampleData.length / W;
+        const amp   = drawH * 0.42;
+
+        ctx.beginPath();
+        for (let x = 0; x < W; x++) {
+          const idx = Math.floor(x * step);
+          const y   = midY - sampleData[idx] * amp;
+          x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        }
+        const waveGrad = ctx.createLinearGradient(0, midY - amp, 0, midY + amp);
+        waveGrad.addColorStop(0, "rgba(57, 255, 20, 0.8)");
+        waveGrad.addColorStop(0.5, "rgba(57, 255, 20, 1.0)");
+        waveGrad.addColorStop(1, "rgba(57, 255, 20, 0.8)");
+        ctx.strokeStyle = waveGrad;
+        ctx.lineWidth   = 1.5;
+        ctx.shadowColor = "#39ff14";
+        ctx.shadowBlur  = 10;
+        ctx.stroke();
+        ctx.shadowBlur  = 0;
+
+        ctx.beginPath();
+        for (let x = 0; x < W; x++) {
+          const idx = Math.floor(x * step);
+          const y   = midY - sampleData[idx] * amp;
+          x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = "rgba(180, 255, 160, 0.7)";
+        ctx.lineWidth   = 0.6;
+        ctx.stroke();
+
+      } else {
+        // Idle animation: overlapping sine curves
+        const amp1  = drawH * 0.28;
+        const amp2  = drawH * 0.18;
+        const freq1 = 2.2;
+        const freq2 = 3.7;
+
+        ctx.beginPath();
+        for (let x = 0; x <= W; x++) {
+          const t = x / W;
+          const y = midY - (Math.sin(t * Math.PI * 2 * freq1) * amp1 +
+                             Math.sin(t * Math.PI * 2 * freq2) * amp2 * 0.4);
+          x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = "rgba(57, 255, 20, 0.35)";
+        ctx.lineWidth   = 2;
+        ctx.shadowColor = "#39ff14";
+        ctx.shadowBlur  = 14;
+        ctx.stroke();
+        ctx.shadowBlur  = 0;
+
+        ctx.beginPath();
+        for (let x = 0; x <= W; x++) {
+          const t = x / W;
+          const y = midY - (Math.sin(t * Math.PI * 2 * freq1) * amp1 +
+                             Math.sin(t * Math.PI * 2 * freq2) * amp2 * 0.4);
+          x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = "rgba(180, 255, 150, 0.55)";
+        ctx.lineWidth   = 0.7;
+        ctx.stroke();
+
+        ctx.beginPath();
+        for (let x = 0; x <= W; x++) {
+          const t = x / W;
+          const y = midY - (Math.sin(t * Math.PI * 2 * freq1 + 0.8) * amp1 * 0.65 +
+                             Math.sin(t * Math.PI * 2 * freq2 + 1.2) * amp2 * 0.3);
+          x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = "rgba(57, 255, 20, 0.15)";
+        ctx.lineWidth   = 1.5;
+        ctx.stroke();
+      }
+    }
+
+    window.drawWaveform = drawWaveform;
+    resize();
+    window.addEventListener("resize", resize);
+  }
+
+  // ── Load Sample button ────────────────────────────────────────────────────
+  document.getElementById("loadSampleBtn").addEventListener("click", () => {
+    sendLoadSample();
+
+    const len  = 2048;
+    const data = new Float32Array(len);
+    let phase  = 0;
+    for (let i = 0; i < len; i++) {
+      const env = i < len * 0.05
+        ? i / (len * 0.05)
+        : i > len * 0.7
+          ? 1 - (i - len * 0.7) / (len * 0.3)
+          : 1;
+      data[i] = (Math.sin(phase) + Math.sin(phase * 2) * 0.3 + (Math.random() - 0.5) * 0.05) * 0.5 * env;
+      phase  += 0.12 + Math.sin(i / len * Math.PI) * 0.05;
+    }
+
+    document.getElementById("loadSampleBtn").style.display = "none";
+    const fn = document.getElementById("filenameDisplay");
+    fn.textContent = "808_kick_heavy.wav";
+    fn.style.display = "block";
+
+    window.drawWaveform(data);
+    console.log("[JUCE] loadSample triggered");
+  });
+
+  // ── Init ──────────────────────────────────────────────────────────────────
+  document.addEventListener("DOMContentLoaded", () => {
+    initWaveform();
+  });
+
+  if (document.readyState !== "loading") {
+    initWaveform();
+  }
+</script>
+</body>
+</html>
