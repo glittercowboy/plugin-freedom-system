@@ -43,13 +43,15 @@
 - **Purpose:** Track sample playback position, handle note-on/off, re-trigger on new note
 - **Parameters Affected:** None (internal state)
 - **Configuration:**
-  - `playbackPosition` — int64 sample position into loaded buffer
+  - `playbackPosition` — double (fractional sample position for interpolated resampling)
+  - `playbackRate` — double, ratio of output to input samples (1.0 = C3, 2.0 = C4, 0.5 = C2)
   - `voicePhase` — enum { IDLE, ATTACK, SUSTAIN, RELEASE }
-  - Note-on: reset position to 0, enter ATTACK phase
+  - Note-on: reset position to 0.0, compute playbackRate from MIDI note vs root C3, enter ATTACK phase
   - Note-off: transition to RELEASE phase (if not IDLE)
-  - Re-trigger (note-on while playing): reset position to 0, re-enter ATTACK phase
+  - Re-trigger (note-on while playing): reset position to 0.0, update playbackRate, re-enter ATTACK phase
   - MIDI velocity: scales output amplitude (velocity / 127.0f)
-  - End-of-sample: transition to IDLE automatically
+  - End-of-sample: output silence, let envelope continue to IDLE naturally
+  - Interpolation: linear lerp between adjacent samples at fractional position
 
 ### 3. Amplitude Envelope (AR)
 
@@ -235,15 +237,25 @@ Output (stereo)
 **Input handling:** Omni mode (responds to all MIDI channels), any note number
 
 **Note mapping:**
-- Any note-on → triggers sample playback from position 0
-- MIDI note number is ignored (no pitch shifting, all notes play sample at original pitch)
+- Any note-on → triggers sample playback from position 0 with pitch-shifted playback rate
+- Root note: **C3 (MIDI note 60)** — plays sample at original pitch (playback speed = 1.0x)
+- Other notes: playback speed scales by semitone ratio from C3
+  - Formula: `playbackRate = pow(2.0, (midiNote - 60) / 12.0)`
+  - e.g. C4 (72) = 2x speed (one octave up), C2 (48) = 0.5x speed (one octave down)
 - MIDI velocity (0-127) → amplitude scale (velocity / 127.0f)
 - Note-off for same pitch → triggers release phase
-- Simultaneous note-on while playing → re-trigger (monophonic: restart from position 0)
+- Simultaneous note-on while playing → re-trigger (monophonic: restart from position 0, update playback rate)
+
+**Pitch shifting implementation:**
+- Linear interpolation resampling (sufficient for sub bass, no aliasing issues at low frequencies)
+- `playbackPosition` becomes a `double` (fractional sample position)
+- Each output sample advances position by `playbackRate` instead of 1.0
+- Interpolated sample: `lerp(sample[floor(pos)], sample[ceil(pos)], frac(pos))`
+- No oversampling needed (sub bass content, pitch ratio changes are moderate)
 
 **JUCE classes:**
 - `juce::MidiBuffer` — Iterate MIDI events in processBlock
-- `juce::MidiMessage` — Parse note-on, note-off, velocity
+- `juce::MidiMessage` — Parse note-on, note-off, velocity, note number
 
 **Processing:**
 ```cpp
@@ -252,10 +264,12 @@ for (const auto metadata : midiMessages)
     auto msg = metadata.getMessage();
     if (msg.isNoteOn())
     {
-        playbackPosition = 0;
+        playbackPosition = 0.0;
         voicePhase = ATTACK;
         velocity = msg.getVelocity() / 127.0f;
         attackSamplesElapsed = 0;
+        // Pitch ratio from root note C3 (MIDI 60)
+        playbackRate = std::pow(2.0, (msg.getNoteNumber() - 60) / 12.0);
     }
     else if (msg.isNoteOff() && voicePhase != IDLE)
     {

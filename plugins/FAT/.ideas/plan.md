@@ -78,16 +78,23 @@ Simplified calculation per spec formula:
 
 ### Phase 2.1: WAV Loader + Basic Playback
 
-**Goal:** Load a WAV file, play it back on any MIDI note-on, stop on note-off
+**Goal:** Load a WAV file, play it back on MIDI note-on with pitch shifting from root C3, stop on note-off
 
 **Components:**
 - `juce::AudioFormatManager` (registered in constructor)
 - `juce::AudioFormatReader` (created per-load)
-- `juce::AudioBuffer<float>` (in-memory sample storage)
+- `juce::AudioBuffer<float>` (in-memory sample storage, always stereo)
 - Monophonic playback engine state machine (IDLE/ATTACK/SUSTAIN/RELEASE)
 - Basic AR envelope (linear attack and release)
-- Hardcoded sample load from test file (no UI yet)
+- Linear interpolation resampling for pitch shifting
 - `loadSample(juce::File)` public method on processor
+
+**Pitch shifting design:**
+- Root note: C3 (MIDI 60) = original pitch (playbackRate = 1.0)
+- `playbackRate = pow(2.0, (midiNote - 60) / 12.0)`
+- `playbackPosition` is a `double` (fractional position)
+- Per-sample: lerp between `sampleBuffer[floor(pos)]` and `sampleBuffer[ceil(pos)]`
+- Position advances by `playbackRate` each output sample
 
 **Critical implementation notes:**
 - Envelope deactivation guard: ONLY after release phase completes:
@@ -101,7 +108,6 @@ Simplified calculation per spec formula:
 - Thread safety: `std::atomic<bool> sampleLoaded` flag, check before readout
 
 **Test Criteria:**
-- [ ] Load test WAV file (hardcoded path) in prepareToPlay
 - [ ] MIDI note-on triggers sample playback from position 0
 - [ ] Attack envelope audible (not instant onset)
 - [ ] Note-off triggers release envelope (tail audible)
@@ -109,6 +115,9 @@ Simplified calculation per spec formula:
 - [ ] Re-trigger (new note-on while playing) restarts from beginning
 - [ ] No silence on first note (t=0 deactivation bug not present)
 - [ ] Velocity scales output amplitude
+- [ ] C3 plays sample at original pitch
+- [ ] C4 plays one octave higher, C2 one octave lower
+- [ ] Pitch scales correctly across full keyboard range
 
 ---
 
