@@ -151,6 +151,10 @@ void FATAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Mid
             currentAmp = 0.0f;
             // Pitch ratio: C3 (MIDI 60) = 1.0x, semitone ratio = 2^(1/12)
             playbackRate = std::pow(2.0, (msg.getNoteNumber() - 60) / 12.0);
+
+            // Notify UI: voice is now active (must be on message thread)
+            if (onActiveStateChanged)
+                juce::MessageManager::callAsync([this] { if (onActiveStateChanged) onActiveStateChanged(true); });
         }
         else if (msg.isNoteOff() && voicePhase != VoicePhase::IDLE)
         {
@@ -208,6 +212,10 @@ void FATAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Mid
             {
                 voicePhase = VoicePhase::IDLE;
                 amp = 0.0f;
+
+                // Notify UI: voice is now silent (must be on message thread)
+                if (onActiveStateChanged)
+                    juce::MessageManager::callAsync([this] { if (onActiveStateChanged) onActiveStateChanged(false); });
             }
         }
 
@@ -258,6 +266,7 @@ void FATAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Mid
         if (voicePhase == VoicePhase::IDLE)
         {
             // Zero remaining samples (buffer is already cleared, but be explicit)
+            // Note: the IDLE notification is sent in the release branch above.
             break;
         }
     }

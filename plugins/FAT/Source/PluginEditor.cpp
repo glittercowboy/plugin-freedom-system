@@ -22,6 +22,43 @@ FATAudioProcessorEditor::FATAudioProcessorEditor(FATAudioProcessor& p)
             .withOptionsFrom(*widthRelay)
             .withOptionsFrom(*distortionRelay)
             .withOptionsFrom(*subBoostRelay)
+            .withNativeFunction("loadSample", [this](auto& /*args*/, auto complete)
+            {
+                // FileChooser must run on the message (UI) thread — Pattern 5
+                fileChooser = std::make_unique<juce::FileChooser>(
+                    "Load WAV Sample",
+                    juce::File::getSpecialLocation(juce::File::userHomeDirectory),
+                    "*.wav"
+                );
+
+                fileChooser->launchAsync(
+                    juce::FileBrowserComponent::openMode |
+                    juce::FileBrowserComponent::canSelectFiles,
+                    [this, complete](const juce::FileChooser& fc)
+                    {
+                        auto results = fc.getResults();
+                        if (results.isEmpty())
+                        {
+                            complete(juce::var(false));
+                            return;
+                        }
+
+                        auto file = results[0];
+                        processorRef.loadSample(file);
+
+                        // Notify the WebView to update the filename display
+                        auto filename = file.getFileName();
+                        if (webView != nullptr)
+                        {
+                            auto js = juce::String("if(window.onSampleLoaded) window.onSampleLoaded(")
+                                      + juce::JSON::toString(filename) + ");";
+                            webView->evaluateJavascript(js, [](juce::WebBrowserComponent::EvaluationResult) {});
+                        }
+
+                        complete(juce::var(filename));
+                    }
+                );
+            })
     );
 
     // Step 3: Create attachments LAST (Pattern 12: 3 args — JUCE 8 required)
@@ -36,6 +73,17 @@ FATAudioProcessorEditor::FATAudioProcessorEditor(FATAudioProcessor& p)
     subBoostAttachment = std::make_unique<juce::WebSliderParameterAttachment>(
         *processorRef.parameters.getParameter("sub_boost"),  *subBoostRelay,   nullptr);
 
+    // Wire active-state callback: processor notifies editor when voice activates/deactivates
+    processorRef.onActiveStateChanged = [this](bool active)
+    {
+        if (webView != nullptr)
+        {
+            auto js = juce::String("if(window.onActiveStateChanged) window.onActiveStateChanged(")
+                      + (active ? "true" : "false") + ");";
+            webView->evaluateJavascript(js, [](juce::WebBrowserComponent::EvaluationResult) {});
+        }
+    };
+
     addAndMakeVisible(*webView);
     webView->goToURL(juce::WebBrowserComponent::getResourceProviderRoot());
 
@@ -45,6 +93,9 @@ FATAudioProcessorEditor::FATAudioProcessorEditor(FATAudioProcessor& p)
 
 FATAudioProcessorEditor::~FATAudioProcessorEditor()
 {
+    // Clear callback before editor is destroyed — prevents dangling captures
+    processorRef.onActiveStateChanged = nullptr;
+
     // Destruction order is automatic (reverse of declaration):
     // attachments destroyed first, then webView, then relays
 }

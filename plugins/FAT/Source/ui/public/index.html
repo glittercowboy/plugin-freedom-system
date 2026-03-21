@@ -402,7 +402,7 @@
 
 <script type="module">
   // ── JUCE WebView Bridge ───────────────────────────────────────────────────
-  import { getSliderState } from "./js/juce/index.js";
+  import { getSliderState, getNativeFunction } from "./js/juce/index.js";
 
   // Build slider state map keyed by paramId
   const sliderStates = {
@@ -428,9 +428,10 @@
   }
 
   function sendLoadSample() {
-    // Trigger file chooser via native JUCE callback
-    if (window.__JUCE__ && window.__JUCE__.backend) {
-      window.__JUCE__.backend.emitEvent("loadSample", {});
+    // Trigger native file chooser via JUCE native function bridge (Pattern 21)
+    const loadFn = getNativeFunction("loadSample");
+    if (loadFn) {
+      loadFn({});
     }
   }
 
@@ -799,6 +800,22 @@
     const fn = document.getElementById("filenameDisplay");
     fn.textContent = filename;
     fn.style.display = "block";
+  };
+
+  // ── JUCE → HTML: voice active/idle state notification ────────────────────
+  // Called from C++ via webView->evaluateJavascript("window.onActiveStateChanged(true/false)")
+  window.onActiveStateChanged = function(active) {
+    const dot = document.querySelector(".active-dot");
+    if (!dot) return;
+    if (active) {
+      dot.style.opacity = "1";
+      dot.style.boxShadow = "0 0 6px #39ff14, 0 0 12px rgba(57,255,20,0.5)";
+      dot.style.animationPlayState = "running";
+    } else {
+      dot.style.opacity = "0.3";
+      dot.style.boxShadow = "none";
+      dot.style.animationPlayState = "paused";
+    }
   };
 
   // ── Init ──────────────────────────────────────────────────────────────────

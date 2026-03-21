@@ -36,6 +36,9 @@ public:
     // Public method for WAV loading (called from PluginEditor)
     void loadSample(const juce::File& file);
 
+    // Callback: fired (on message thread) when voice activates (true) or goes silent (false)
+    std::function<void(bool)> onActiveStateChanged;
+
     juce::AudioProcessorValueTreeState parameters;
 
     // Non-APVTS state
