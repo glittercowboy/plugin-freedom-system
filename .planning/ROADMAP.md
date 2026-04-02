@@ -25,9 +25,9 @@ Plans:
 **Status:** Complete (2026-04-02)
 
 ## Fase 3: Cerebro (Agentes & Skills)
-- [ ] **Tarea 3.1:** Actualizar instrucciones del `dsp-agent` para manejo de tipos C++ agnósticos.
-- [ ] **Tarea 3.2:** Modificar `gui-agent` para manejar esquemas `https://` en WebView Windows.
-- [ ] **Tarea 3.3:** Adaptar `validation-agent` para usar `pluginval.exe`.
+- [x] **Tarea 3.1:** Actualizar instrucciones del `dsp-agent` para manejo de tipos C++ agnósticos.
+- [x] **Tarea 3.2:** Modificar `gui-agent` para manejar esquemas `https://` en WebView Windows.
+- [x] **Tarea 3.3:** Adaptar `validation-agent` para usar `pluginval.exe`.
 
 ### Phase 3: cerebro-agentes
 
@@ -38,8 +38,10 @@ Plans:
 **Plans:** 2 plans
 
 Plans:
-- [ ] 03-01-PLAN.md — dsp-agent + gui-agent Windows platform sections (type mapping + WebView URL scheme)
-- [ ] 03-02-PLAN.md — validation-agent Windows pluginval.exe detection and VST3-only format selection
+- [x] 03-01-PLAN.md — dsp-agent + gui-agent Windows platform sections (type mapping + WebView URL scheme)
+- [x] 03-02-PLAN.md — validation-agent Windows pluginval.exe detection and VST3-only format selection
+
+**Status:** Complete (2026-04-02)
 
 ### Fase 3.1: Soporte Multi-Agente (Gemini, Codex, Copilot) via Symlinks
 

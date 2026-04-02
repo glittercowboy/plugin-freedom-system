@@ -3,12 +3,12 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: unknown
-last_updated: "2026-04-02T20:18:44.558Z"
+last_updated: "2026-04-02T21:39:29.066Z"
 progress:
-  total_phases: 2
-  completed_phases: 1
-  total_plans: 5
-  completed_plans: 3
+  total_phases: 4
+  completed_phases: 2
+  total_plans: 7
+  completed_plans: 6
 ---
 
 # Estado del Proyecto: Soporte Windows
@@ -21,11 +21,11 @@ progress:
 - [ ] Fase 5: Preparación de Merge Request (Limpieza & Documentación)
 
 ## Estado Actual
-- **Fase:** 01-cimientos(infraestructura)
-- **Plan actual:** 01-01 (completado)
-- **Planes completados en la fase:** 1 de 1
-- **Último cambio:** Plan 01-01 completado — JUCE_PATH multiplataforma en CMakeLists raíz, setup-windows.ps1, y patrón WIN32 para formatos AU en GainKnob y DriveVerb.
-- **Acción sugerida:** Ejecutar `/gsd:plan-phase 02` o continuar con la fase de automatización.
+- **Fase:** 03.1-multi-agent-symlinks
+- **Plan actual:** planificación pendiente
+- **Planes completados en la fase:** 0 de 2
+- **Último cambio:** Fase 03 completada y verificada — `dsp-agent`, `gui-agent` y `validation-agent` ahora tienen secciones Windows/macOS aditivas para tipos C++ portables, `getResourceProviderRoot()` y `pluginval.exe`.
+- **Acción sugerida:** Ejecutar `$gsd-execute-phase 03.1` cuando la fase 03.1 esté lista para implementación.
 
 ## Progress
 - Phase 01-cimientos(infraestructura): 1/1 plans complete
@@ -34,15 +34,18 @@ progress:
 - Plan 02-01: complete
 - Plan 02-02: complete
 - Plan 02-03: complete
+- Phase 03-cerebro-agentes: 2/2 plans complete
+- Plan 03-01: complete
+- Plan 03-02: complete
 
 ## Performance Metrics
 - Last run: 2026-04-02
-- Duration: 22 min
+- Duration: 21 min
 - Tasks: 3
-- Files: 4
+- Files: 5
 
 ## Session
-- Stopped at: Completed 01-01-PLAN.md
+- Stopped at: Completed 03-VERIFICATION.md
 - Resume file: None
 
 ## Accumulated Context
@@ -61,3 +64,6 @@ progress:
 - The Windows session-start hook should remain non-blocking and report environment state instead of turning startup validation into a build gate.
 - Stop-hook enforcement must skip placeholder `PLUGINS.md` entries until a real numeric stage is present.
 - Setup documentation now points Windows users at the wrapper-based command path.
+- `dsp-agent` now auto-detects Windows vs macOS, maps Windows-native DSP types to portable C++11 equivalents, and documents the HRESULT/BOOL edge cases inline.
+- `gui-agent` now enforces `juce::WebBrowserComponent::getResourceProviderRoot()` for `goToURL()` and validates relative WebView resource paths across Windows and macOS.
+- `validation-agent` now documents PowerShell-based `pluginval.exe` discovery via `Get-ToolState`, soft-fails when the tool is absent, and validates VST3-only on Windows while preserving the bash macOS flow.
