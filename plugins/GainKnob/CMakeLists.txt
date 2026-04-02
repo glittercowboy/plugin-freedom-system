@@ -1,11 +1,17 @@
 cmake_minimum_required(VERSION 3.15)
 
-# Plugin formats: VST3, AU, Standalone
+# Plugin formats: AU is macOS-only; VST3 and Standalone are cross-platform
+if(WIN32)
+    set(GAINKNOB_FORMATS VST3 Standalone)
+else()
+    set(GAINKNOB_FORMATS VST3 AU Standalone)
+endif()
+
 juce_add_plugin(GainKnob
     COMPANY_NAME "YourCompany"
     PLUGIN_MANUFACTURER_CODE Manu
     PLUGIN_CODE Gain
-    FORMATS VST3 AU Standalone
+    FORMATS ${GAINKNOB_FORMATS}
     PRODUCT_NAME "GainKnob"
     NEEDS_WEB_BROWSER TRUE
 )

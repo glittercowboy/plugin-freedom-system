@@ -1,11 +1,17 @@
 cmake_minimum_required(VERSION 3.15)
 
-# Plugin formats: VST3, AU, Standalone
+# Plugin formats: AU is macOS-only; VST3 and Standalone are cross-platform
+if(WIN32)
+    set(DRIVEVERB_FORMATS VST3 Standalone)
+else()
+    set(DRIVEVERB_FORMATS VST3 AU Standalone)
+endif()
+
 juce_add_plugin(DriveVerb
     COMPANY_NAME "YourCompany"
     PLUGIN_MANUFACTURER_CODE Manu
     PLUGIN_CODE Drvb
-    FORMATS VST3 AU Standalone
+    FORMATS ${DRIVEVERB_FORMATS}
     PRODUCT_NAME "DriveVerb"
     NEEDS_WEB_BROWSER TRUE
 )
