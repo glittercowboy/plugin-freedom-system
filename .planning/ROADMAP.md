@@ -51,13 +51,28 @@ Plans:
 **Plans:** 2 plans
 
 Plans:
-- [ ] 03.1-01-PLAN.md — Commands-to-skills converter + idempotent setup-sharing.ps1 (Codex junctions, Copilot config, Gemini probe)
+- [x] 03.1-01-PLAN.md — Commands-to-skills converter + idempotent setup-sharing.ps1 (Codex junctions, Copilot config, Gemini probe)
 - [ ] 03.1-02-PLAN.md — Junction verification script + README Multi-Agent section + .gemini placeholder
+
+**Status:** In progress (1/2 plans complete, 2026-04-02)
 
 ## Fase 4: Estabilización
 - [ ] **Tarea 4.1:** Probar flujo completo con `GainKnob` en Windows.
 - [ ] **Tarea 4.2:** Corregir problemas de rutas en el sistema de troubleshooting.
 - [ ] **Tarea 4.3:** Verificación cruzada en macOS para asegurar no regresiones.
+
+### Phase 4: estabilizacion
+
+**Goal:** Validate the end-to-end Windows workflow with the `GainKnob` plugin, fix remaining troubleshooting path issues, and verify macOS still works without regressions after the Windows compatibility changes.
+**Directory:** `.planning/phases/04-estabilizacion/`
+**Requirements**: Tarea 4.1, Tarea 4.2, Tarea 4.3
+**Depends on:** Phase 3.1
+**Plans:** 0 plans
+
+Plans:
+- [ ] Pending research and planning
+
+**Status:** Not started (2026-04-02)
 
 ## Fase 5: Entrega
 - [ ] **Tarea 5.1:** Actualizar `README.md` con sección Windows.

@@ -22,10 +22,10 @@ progress:
 
 ## Estado Actual
 - **Fase:** 03.1-multi-agent-symlinks
-- **Plan actual:** planificación pendiente
-- **Planes completados en la fase:** 0 de 2
-- **Último cambio:** Fase 03 completada y verificada — `dsp-agent`, `gui-agent` y `validation-agent` ahora tienen secciones Windows/macOS aditivas para tipos C++ portables, `getResourceProviderRoot()` y `pluginval.exe`.
-- **Acción sugerida:** Ejecutar `$gsd-execute-phase 03.1` cuando la fase 03.1 esté lista para implementación.
+- **Plan actual:** 03.1-02
+- **Planes completados en la fase:** 1 de 2
+- **Último cambio:** Plan 03.1-01 completado — NTFS junctions creados para Codex (36 skills), config Copilot actualizada, .gemini/instructions.md generado. Scripts `Convert-CommandsToSkills.ps1` y `setup-sharing.ps1` listos.
+- **Acción sugerida:** Ejecutar plan 03.1-02 (verification script).
 
 ## Progress
 - Phase 01-cimientos(infraestructura): 1/1 plans complete
@@ -37,15 +37,17 @@ progress:
 - Phase 03-cerebro-agentes: 2/2 plans complete
 - Plan 03-01: complete
 - Plan 03-02: complete
+- Phase 03.1-multi-agent-symlinks: 1/2 plans complete
+- Plan 03.1-01: complete
 
 ## Performance Metrics
 - Last run: 2026-04-02
-- Duration: 21 min
-- Tasks: 3
-- Files: 5
+- Duration: 36 min
+- Tasks: 2
+- Files: 23
 
 ## Session
-- Stopped at: Completed 03-VERIFICATION.md
+- Stopped at: Completed 03.1-01-PLAN.md
 - Resume file: None
 
 ## Accumulated Context
@@ -67,3 +69,7 @@ progress:
 - `dsp-agent` now auto-detects Windows vs macOS, maps Windows-native DSP types to portable C++11 equivalents, and documents the HRESULT/BOOL edge cases inline.
 - `gui-agent` now enforces `juce::WebBrowserComponent::getResourceProviderRoot()` for `goToURL()` and validates relative WebView resource paths across Windows and macOS.
 - `validation-agent` now documents PowerShell-based `pluginval.exe` discovery via `Get-ToolState`, soft-fails when the tool is absent, and validates VST3-only on Windows while preserving the bash macOS flow.
+- Multi-agent sharing uses NTFS Junctions (not SymbolicLinks) — no admin elevation required, works cross-drive C: <-> D:.
+- Agent .md files are COPIED (not junctioned) to ~/.codex/agents/ because Windows NTFS junctions are directory-only.
+- Command .md files are converted verbatim to .claude/skills/<name>/SKILL.md — no content transformation; non-Claude tools silently ignore Claude-specific frontmatter keys.
+- Copilot config.json skill_directories is append-only — existing entries preserved when adding project skill path.
