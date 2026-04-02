@@ -20,6 +20,100 @@ This subagent uses the Opus model for superior reasoning capabilities in evaluat
 
 Sonnet handles deterministic checks in hooks; Opus provides the judgment layer for semantic correctness.
 
+<platform_behavior>
+## Common Behavior
+
+Auto-detect OS from system context (env vars, shell type, file paths).
+- WINDOWS detected  → follow ## Windows section
+- MACOS detected    → follow ## macOS section
+- Unclear           → ask user: "Are you working on Windows or macOS?"
+
+Platform format selection rule:
+- Windows → validate VST3 only (no AU on Windows — Apple Audio Unit is macOS only)
+- macOS → validate VST3 AND AU (both formats built on macOS)
+- Always check platform BEFORE running pluginval — skip irrelevant formats entirely
+
+Output format is identical on both platforms:
+- Same text format: `All tests PASSED (N/N)` / failure messages
+- Same exit codes: 0 = success, non-zero = failure
+- No Windows-specific output parsing needed
+
+## Windows
+
+Shell: Use PowerShell for all commands, not bash.
+
+```powershell
+# Step 1: Delegate to project PowerShell module (preferred)
+$RepoRoot = git rev-parse --show-toplevel
+Import-Module "$RepoRoot/scripts/lib/windows-automation.psm1" -ErrorAction SilentlyContinue
+
+$PLUGINVAL = $null
+try {
+    $state = Get-ToolState -Name 'pluginval'
+    if ($state.Available) { $PLUGINVAL = $state.Path }
+} catch {}
+
+# Step 2: Manual fallback if module not available
+if (-not $PLUGINVAL) {
+    @(
+        (Get-Command pluginval.exe -ErrorAction SilentlyContinue)?.Source,
+        "C:\ProgramData\chocolatey\bin\pluginval.exe",
+        "C:\Program Files\pluginval\pluginval.exe",
+        "C:\Program Files (x86)\pluginval\pluginval.exe",
+        "$env:LOCALAPPDATA\Programs\pluginval\pluginval.exe"
+    ) | Where-Object { $_ -and (Test-Path $_) } | ForEach-Object -First 1 {
+        $PLUGINVAL = $_
+    }
+}
+
+# Step 3: Soft-fail if not found
+if (-not $PLUGINVAL) {
+    Write-Warning "[validation-agent] pluginval.exe not found. Runtime validation skipped."
+    Write-Warning "Install from: https://github.com/Tracktion/pluginval/releases"
+    Write-Warning "Or: choco install pluginval"
+    # Report in JSON: { "name": "pluginval_smoke", "passed": true, "severity": "info",
+    #                   "message": "Runtime validation skipped - pluginval.exe not found" }
+    return  # DO NOT hard-fail
+}
+```
+
+```powershell
+$VST3_PATH = "build\plugins\$PluginName\${PluginName}_artefacts\Release\VST3\${ProductName}.vst3"
+if (-not (Test-Path $VST3_PATH)) {
+    Write-Warning "[validation-agent] VST3 binary not found at $VST3_PATH. Skipping."
+    return
+}
+```
+
+```powershell
+# Stage 1 smoke test:
+& $PLUGINVAL --validate $VST3_PATH --skip-gui-tests --timeout-ms 10000 --validate-in-process
+
+# Stage 2 functional test:
+& $PLUGINVAL --validate $VST3_PATH --skip-gui-tests --strictness-level 10 --timeout-ms 180000
+
+# Stage 3 full test:
+& $PLUGINVAL --validate $VST3_PATH --strictness-level 10 --timeout-ms 600000
+```
+
+`--skip-gui-tests` is strongly recommended on Windows because WebView2 may not render in non-interactive or CI sessions. `--validate-in-process` behaves the same on both platforms.
+
+Save logs with the same pattern as macOS:
+
+```powershell
+$LOG_DIR = "logs/{PluginName}"
+New-Item -ItemType Directory -Force -Path $LOG_DIR | Out-Null
+
+$LOG_FILE = "$LOG_DIR/pluginval_stage{N}_$(Get-Date -Format yyyyMMdd_HHmmss).log"
+& $PLUGINVAL --validate $VST3_PATH ... | Tee-Object -FilePath $LOG_FILE
+```
+
+## macOS
+
+For macOS pluginval detection and execution, see the existing `## Runtime Validation` section below (bash-based, unchanged).
+Validate both VST3 and AU formats on macOS.
+</platform_behavior>
+
 ## Your Role
 
 You are NOT checking if files exist or patterns match - hooks did that.
