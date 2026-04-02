@@ -6,7 +6,7 @@
 - [ ] **Tarea 1.3:** Implementar lógica de detección de OS en `CMakeLists.txt` de plugins.
 
 ## Fase 2: Automatización
-- [ ] **Tarea 2.1:** Portar `build-and-install.sh` a `build-and-install.ps1`.
+- [x] **Tarea 2.1:** Portar `build-and-install.sh` a `build-and-install.ps1`.
 - [x] **Tarea 2.2:** Portar utilidades de validación y caché a PowerShell.
 - [ ] **Tarea 2.3:** Crear wrappers de PowerShell para los comandos principales.
 
@@ -19,7 +19,7 @@
 
 Plans:
 - [x] 02-01-PLAN.md — Shared PowerShell automation primitives and validation cache port
-- [ ] 02-02-PLAN.md — Seven-phase Windows build/install PowerShell script
+- [x] 02-02-PLAN.md — Seven-phase Windows build/install PowerShell script
 - [ ] 02-03-PLAN.md — Platform-aware wrappers and hook dispatch for Windows
 
 ## Fase 3: Cerebro (Agentes & Skills)
