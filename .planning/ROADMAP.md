@@ -1,0 +1,47 @@
+# Roadmap: Soporte Nativo Windows
+
+## Fase 1: Cimientos (Infraestructura)
+- [ ] **Tarea 1.1:** Refactorizar `CMakeLists.txt` raíz para usar `find_package(JUCE)` o variable configurable.
+- [ ] **Tarea 1.2:** Crear `scripts/setup-windows.ps1` para validar entorno.
+- [ ] **Tarea 1.3:** Implementar lógica de detección de OS en `CMakeLists.txt` de plugins.
+
+## Fase 2: Automatización
+- [ ] **Tarea 2.1:** Portar `build-and-install.sh` a `build-and-install.ps1`.
+- [x] **Tarea 2.2:** Portar utilidades de validación y caché a PowerShell.
+- [ ] **Tarea 2.3:** Crear wrappers de PowerShell para los comandos principales.
+
+### Phase 2: automatizacion
+
+**Goal:** Windows automation parity for build, validation cache, and primary command entrypoints without regressing the existing macOS shell workflow.
+**Requirements**: Tarea 2.1, Tarea 2.2, Tarea 2.3, R2.1, R2.2, R2.3, R4.1
+**Depends on:** Phase 1
+**Plans:** 3 plans
+
+Plans:
+- [x] 02-01-PLAN.md — Shared PowerShell automation primitives and validation cache port
+- [ ] 02-02-PLAN.md — Seven-phase Windows build/install PowerShell script
+- [ ] 02-03-PLAN.md — Platform-aware wrappers and hook dispatch for Windows
+
+## Fase 3: Cerebro (Agentes & Skills)
+- [ ] **Tarea 3.1:** Actualizar instrucciones del `dsp-agent` para manejo de tipos C++ agnósticos.
+- [ ] **Tarea 3.2:** Modificar `gui-agent` para manejar esquemas `https://` en WebView Windows.
+- [ ] **Tarea 3.3:** Adaptar `validation-agent` para usar `pluginval.exe`.
+
+### Fase 3.1: Soporte Multi-Agente (Gemini, Codex, Copilot) via Symlinks
+
+**Goal:** Generar soporte para otros agentes además de Claude: Gemini, Codex y Copilot, usando symlinks para compartir skills/contexto entre sistemas.
+**Directory:** `.planning/phases/03.1-multi-agent-symlinks/`
+**Depends on:** Fase 3
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (run /gsd:plan-phase 3.1 to break down)
+
+## Fase 4: Estabilización
+- [ ] **Tarea 4.1:** Probar flujo completo con `GainKnob` en Windows.
+- [ ] **Tarea 4.2:** Corregir problemas de rutas en el sistema de troubleshooting.
+- [ ] **Tarea 4.3:** Verificación cruzada en macOS para asegurar no regresiones.
+
+## Fase 5: Entrega
+- [ ] **Tarea 5.1:** Actualizar `README.md` con sección Windows.
+- [ ] **Tarea 5.2:** Generar reporte final de cambios para el dueño del repo.
