@@ -2,6 +2,30 @@
 # SessionStart hook - Validate development environment with proactive dependency checks
 # Runs once at session start, provides warnings and actionable fixes
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
+
+is_windows_shell() {
+  case "${OSTYPE:-}" in
+    msys*|cygwin*|win32*) return 0 ;;
+  esac
+
+  case "$(uname -s 2>/dev/null)" in
+    MINGW*|MSYS*|CYGWIN*|Windows_NT) return 0 ;;
+  esac
+
+  return 1
+}
+
+if is_windows_shell; then
+  if command -v pwsh >/dev/null 2>&1; then
+    exec pwsh -NoProfile -File "${REPO_ROOT}/scripts/session-start.ps1"
+  fi
+
+  echo "ERROR: pwsh not found. Install PowerShell 7 and retry the session start hook." >&2
+  exit 1
+fi
+
 echo "━━━ Plugin Freedom System - Environment Validation ━━━"
 echo ""
 
