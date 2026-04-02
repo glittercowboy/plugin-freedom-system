@@ -8,7 +8,7 @@
 ## Fase 2: Automatización
 - [x] **Tarea 2.1:** Portar `build-and-install.sh` a `build-and-install.ps1`.
 - [x] **Tarea 2.2:** Portar utilidades de validación y caché a PowerShell.
-- [ ] **Tarea 2.3:** Crear wrappers de PowerShell para los comandos principales.
+- [x] **Tarea 2.3:** Crear wrappers de PowerShell para los comandos principales.
 
 ### Phase 2: automatizacion
 
@@ -20,7 +20,9 @@
 Plans:
 - [x] 02-01-PLAN.md — Shared PowerShell automation primitives and validation cache port
 - [x] 02-02-PLAN.md — Seven-phase Windows build/install PowerShell script
-- [ ] 02-03-PLAN.md — Platform-aware wrappers and hook dispatch for Windows
+- [x] 02-03-PLAN.md — Platform-aware wrappers and hook dispatch for Windows
+
+**Status:** Complete (2026-04-02)
 
 ## Fase 3: Cerebro (Agentes & Skills)
 - [ ] **Tarea 3.1:** Actualizar instrucciones del `dsp-agent` para manejo de tipos C++ agnósticos.
