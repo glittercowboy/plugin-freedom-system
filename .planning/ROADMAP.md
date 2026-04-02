@@ -35,7 +35,11 @@ Plans:
 **Directory:** `.planning/phases/03-cerebro-agentes/`
 **Requirements**: Tarea 3.1, Tarea 3.2, Tarea 3.3
 **Depends on:** Phase 2
-**Plans:** 0 plans
+**Plans:** 2 plans
+
+Plans:
+- [ ] 03-01-PLAN.md — dsp-agent + gui-agent Windows platform sections (type mapping + WebView URL scheme)
+- [ ] 03-02-PLAN.md — validation-agent Windows pluginval.exe detection and VST3-only format selection
 
 ### Fase 3.1: Soporte Multi-Agente (Gemini, Codex, Copilot) via Symlinks
 
