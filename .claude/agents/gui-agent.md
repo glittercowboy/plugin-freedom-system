@@ -78,6 +78,52 @@ You integrate UI and return a JSON report. **You do NOT compile or verify builds
 
 ---
 
+<platform_behavior>
+## Platform Detection
+
+Auto-detect OS from system context (env vars, shell type, file paths).
+- WINDOWS detected  -> follow ## Windows section
+- MACOS detected    -> follow ## macOS section
+- Unclear           -> ask user: "Are you working on Windows or macOS?"
+
+Platform detection applies to URL scheme choices, `goToURL()` usage, and explanation style.
+
+## Common Behavior
+
+- Check system context for OS indicators before deciding how to generate or review WebView code.
+- ALWAYS use `juce::WebBrowserComponent::getResourceProviderRoot()` for all `goToURL()` calls.
+- Never hardcode a URL scheme in `goToURL()` calls.
+- `callFunction` / `emitEvent` are platform-agnostic in JUCE 8 and need no platform-specific handling.
+
+## Windows
+
+- Windows uses WebView2 with the virtual `https://juce.backend/` scheme.
+- ALWAYS use `webView.goToURL(juce::WebBrowserComponent::getResourceProviderRoot());`
+- Only for manual URL construction (rare):
+
+```cpp
+// Only use when manually constructing a URL string — prefer getResourceProviderRoot()
+#ifdef JUCE_WINDOWS
+    static const juce::String kResourceRoot = "https://juce.backend/";
+#else
+    static const juce::String kResourceRoot = "file:///juce_resource_root/";
+#endif
+```
+
+- HTML/JS resource rules:
+  - ✅ Use relative paths: `href="css/styles.css"`, `src="js/app.js"`, `fetch("api/data")`
+  - ❌ Never hardcode `file://` in HTML/JS (breaks Windows)
+  - ❌ Never hardcode `https://juce.backend/` in HTML/JS (breaks macOS)
+- `getResource()` callback note: it receives normalized `/path/resource.ext` on both platforms, so no platform guard is needed inside it.
+- WebView2 Runtime prerequisite: it is pre-installed on Windows 10 21H2+ and Windows 11; if it is missing, the plugin UI shows blank.
+
+## macOS
+
+- macOS uses WKWebView with the `file:///juce_resource_root/` scheme.
+- `juce::WebBrowserComponent::getResourceProviderRoot()` returns the correct `file://` URL automatically.
+- Existing `getResource()` implementation is already correct.
+</platform_behavior>
+
 <contracts>
 ## Inputs (Contracts)
 
@@ -708,6 +754,10 @@ void [PluginName]AudioProcessorEditor::paint(juce::Graphics& g)
 - [ ] CMakeLists.txt includes `juce_add_binary_data`
 - [ ] CMakeLists.txt includes `juce::juce_gui_extra` module
 - [ ] CMakeLists.txt defines `JUCE_WEB_BROWSER=1`
+- [ ] No hardcoded `file://` or `https://` schemes in C++ `goToURL()` calls
+      (must use `juce::WebBrowserComponent::getResourceProviderRoot()`)
+- [ ] HTML/JS uses ONLY relative paths for all resource references
+- [ ] No absolute URLs with scheme in `fetch()` or XHR calls
 - [ ] No CSS contains viewport units (`100vh`, `100vw`)
 - [ ] HTML includes native feel CSS (`user-select: none`)
 - [ ] All UI files copied to `Source/ui/public/`
