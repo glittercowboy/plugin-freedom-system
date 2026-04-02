@@ -49,3 +49,13 @@ Creates `.claude/system-config.json` with validated dependency paths:
 ```
 
 This file is gitignored and used by build scripts to locate dependencies.
+
+## Windows Wrappers
+
+On Windows, use the PowerShell entrypoints instead of the shell scripts:
+
+- `scripts/build-plugin.ps1` delegates to `scripts/build-and-install.ps1`
+- `scripts/session-start.ps1` runs session validation and cache cleanup
+- `scripts/stop-hook.ps1` enforces the stop-hook stage check on Windows-safe PowerShell
+
+The shell hooks in `.claude/hooks/` now dispatch to these wrappers automatically when they detect a Windows shell environment, so the Unix path remains unchanged.
