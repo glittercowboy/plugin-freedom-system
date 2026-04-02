@@ -140,6 +140,28 @@ function Get-UtcTimestampString {
     $Timestamp.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
 }
 
+function ConvertTo-ValidationDateTimeOffset {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [object] $Value
+    )
+
+    if ($Value -is [DateTimeOffset]) {
+        return $Value.ToUniversalTime()
+    }
+
+    if ($Value -is [DateTime]) {
+        return [DateTimeOffset]::new($Value.ToUniversalTime())
+    }
+
+    return [DateTimeOffset]::Parse(
+        [string] $Value,
+        [System.Globalization.CultureInfo]::InvariantCulture,
+        [System.Globalization.DateTimeStyles]::AssumeUniversal -bor [System.Globalization.DateTimeStyles]::AdjustToUniversal
+    )
+}
+
 function ConvertTo-ValidationResultValue {
     [CmdletBinding()]
     param(
@@ -194,7 +216,7 @@ function Test-ValidationCacheHit {
     }
 
     try {
-        $expiry = [DateTimeOffset]::Parse($expiresAt)
+        $expiry = ConvertTo-ValidationDateTimeOffset -Value $expiresAt
     }
     catch {
         return $false
@@ -204,13 +226,18 @@ function Test-ValidationCacheHit {
         return $false
     }
 
+    $cachedInputs = @{}
+    foreach ($pair in $entry.inputs.GetEnumerator()) {
+        $cachedInputs[[string] $pair.Key] = [string] $pair.Value
+    }
+
     $resolvedInputs = Resolve-ValidationInputFiles -Inputs $Inputs
     foreach ($input in $resolvedInputs) {
-        if (-not $entry.inputs.ContainsKey($input.Path)) {
+        if (-not $cachedInputs.ContainsKey($input.Path)) {
             return $false
         }
 
-        if ($entry.inputs[$input.Path] -ne $input.Checksum) {
+        if ($cachedInputs[$input.Path] -ne $input.Checksum) {
             return $false
         }
     }
@@ -332,7 +359,7 @@ function Remove-ExpiredCacheEntries {
         }
 
         try {
-            $expiresAt = [DateTimeOffset]::Parse($value.expires_at)
+            $expiresAt = ConvertTo-ValidationDateTimeOffset -Value $value.expires_at
         }
         catch {
             continue
