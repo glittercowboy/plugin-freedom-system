@@ -29,15 +29,24 @@ Plans:
 - [ ] **Tarea 3.2:** Modificar `gui-agent` para manejar esquemas `https://` en WebView Windows.
 - [ ] **Tarea 3.3:** Adaptar `validation-agent` para usar `pluginval.exe`.
 
-### Fase 3.1: Soporte Multi-Agente (Gemini, Codex, Copilot) via Symlinks
+### Phase 3: cerebro-agentes
 
-**Goal:** Generar soporte para otros agentes además de Claude: Gemini, Codex y Copilot, usando symlinks para compartir skills/contexto entre sistemas.
-**Directory:** `.planning/phases/03.1-multi-agent-symlinks/`
-**Depends on:** Fase 3
+**Goal:** Adapt dsp-agent, gui-agent, and validation-agent skill instructions for Windows compatibility — C++ type-agnostic handling in dsp-agent, https:// WebView scheme support in gui-agent, and pluginval.exe integration in validation-agent.
+**Directory:** `.planning/phases/03-cerebro-agentes/`
+**Requirements**: Tarea 3.1, Tarea 3.2, Tarea 3.3
+**Depends on:** Phase 2
 **Plans:** 0 plans
 
+### Fase 3.1: Soporte Multi-Agente (Gemini, Codex, Copilot) via Symlinks
+
+**Goal:** Make all project skills and agents from `.claude/` available to Codex, Copilot, and Gemini CLI without duplicating files — using NTFS Junctions (Codex), `skill_directories` config (Copilot), and a Gemini CLI placeholder — sourced from the canonical `.claude/` directory.
+**Directory:** `.planning/phases/03.1-multi-agent-symlinks/`
+**Depends on:** Fase 3
+**Plans:** 2 plans
+
 Plans:
-- [ ] TBD (run /gsd:plan-phase 3.1 to break down)
+- [ ] 03.1-01-PLAN.md — Commands-to-skills converter + idempotent setup-sharing.ps1 (Codex junctions, Copilot config, Gemini probe)
+- [ ] 03.1-02-PLAN.md — Junction verification script + README Multi-Agent section + .gemini placeholder
 
 ## Fase 4: Estabilización
 - [ ] **Tarea 4.1:** Probar flujo completo con `GainKnob` en Windows.
