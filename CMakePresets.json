@@ -18,14 +18,30 @@
         "rhs": "Windows"
       },
       "cacheVariables": {
-        "JUCE_PATH": "C:/SDKs/JUCE"
+        "JUCE_PATH": "C:/SDKs/JUCE",
+        "CMAKE_CONFIGURATION_TYPES": "Release"
+      }
+    },
+    {
+      "name": "windows-ninja-multi",
+      "displayName": "Windows Ninja Multi-Config",
+      "generator": "Ninja Multi-Config",
+      "binaryDir": "${sourceDir}/build/windows-ninja-multi",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      },
+      "cacheVariables": {
+        "JUCE_PATH": "C:/SDKs/JUCE",
+        "CMAKE_CONFIGURATION_TYPES": "Release"
       }
     },
     {
       "name": "macos-default",
-      "displayName": "macOS Ninja",
-      "generator": "Ninja",
-      "binaryDir": "${sourceDir}/build/macos-default",
+      "displayName": "macOS Xcode",
+      "generator": "Xcode",
+      "binaryDir": "${sourceDir}/build/macos-xcode",
       "condition": {
         "type": "equals",
         "lhs": "${hostSystemName}",
@@ -38,13 +54,22 @@
   ],
   "buildPresets": [
     {
-      "name": "windows-vs2022-release",
+      "name": "build-gainknob-vs",
       "configurePreset": "windows-vs2022",
-      "configuration": "Release"
+      "configuration": "Release",
+      "targets": ["GainKnob_VST3"]
     },
     {
-      "name": "macos-default-release",
-      "configurePreset": "macos-default"
+      "name": "build-gainknob-ninja",
+      "configurePreset": "windows-ninja-multi",
+      "configuration": "Release",
+      "targets": ["GainKnob_VST3"]
+    },
+    {
+      "name": "build-gainknob-mac",
+      "configurePreset": "macos-default",
+      "configuration": "Release",
+      "targets": ["GainKnob_VST3"]
     }
   ]
 }

@@ -1,3 +1,6 @@
+# CMake local overrides
+CMakeUserPresets.json
+
 # Build artifacts
 build/
 Builds/

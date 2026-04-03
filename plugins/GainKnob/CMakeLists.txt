@@ -14,6 +14,7 @@ juce_add_plugin(GainKnob
     FORMATS ${GAINKNOB_FORMATS}
     PRODUCT_NAME "GainKnob"
     NEEDS_WEB_BROWSER TRUE
+    NEEDS_WEBVIEW2 TRUE
 )
 
 # WebView UI Resources

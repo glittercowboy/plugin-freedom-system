@@ -44,6 +44,13 @@ GainKnobAudioProcessorEditor::GainKnobAudioProcessorEditor(GainKnobAudioProcesso
             .withOptionsFrom(*gainRelay)
             .withOptionsFrom(*panRelay)
             .withOptionsFrom(*filterRelay)
+#if JUCE_WINDOWS
+            // Windows: use WebView2 backend for modern rendering
+            .withBackend (juce::WebBrowserComponent::Options::Backend::webview2)
+            .withWinWebView2Options (juce::WebBrowserComponent::Options::WinWebView2{}
+                .withUserDataFolder (juce::File::getSpecialLocation (juce::File::tempDirectory)
+                    .getChildFile ("PluginFreedom-WebView2")))
+#endif
     );
 
     // ------------------------------------------------------------------------
@@ -70,6 +77,12 @@ GainKnobAudioProcessorEditor::GainKnobAudioProcessorEditor(GainKnobAudioProcesso
     // ------------------------------------------------------------------------
     // WEBVIEW SETUP
     // ------------------------------------------------------------------------
+
+#if JUCE_WINDOWS
+    // Assert WebView2 backend is supported on this Windows machine
+    jassert (juce::WebBrowserComponent::areOptionsSupported (
+        juce::WebBrowserComponent::Options{}.withBackend (juce::WebBrowserComponent::Options::Backend::webview2)));
+#endif
 
     // Navigate to root (loads index.html via resource provider)
     webView->goToURL(juce::WebBrowserComponent::getResourceProviderRoot());

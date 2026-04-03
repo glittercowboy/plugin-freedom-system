@@ -8,7 +8,7 @@ project(JUCEPlugins VERSION 1.0.0)
 # --- Cross-platform JUCE path detection ---
 if(WIN32)
     set(JUCE_PATH "C:/SDKs/JUCE" CACHE PATH "Path to JUCE framework")
-    set(JUCE_VST3_DESTINATION "C:/Program Files/Common Files/VST3" CACHE PATH "VST3 install destination")
+    set(JUCE_VST3_DESTINATION "$ENV{LOCALAPPDATA}/Programs/Common/VST3" CACHE PATH "VST3 install destination")
     set(JUCE_AU_DESTINATION "" CACHE PATH "AU install destination (macOS only)")
 else()
     set(JUCE_PATH "/Applications/JUCE" CACHE PATH "Path to JUCE framework")
