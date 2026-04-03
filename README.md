@@ -408,6 +408,65 @@ This system is designed for personal use and learning. If you build something in
 
 MIT - Use freely, modify as needed, share what you learn.
 
+## Multi-Agent Skill Sharing
+
+Project skills and agents from `.claude/` can be shared with Codex, Copilot, and Gemini CLI
+without duplicating files. The canonical source remains `.claude/` — other tools consume it
+via NTFS Junctions (Codex) and config path entries (Copilot).
+
+### Setup (run once after cloning)
+
+```powershell
+pwsh -File scripts/setup-sharing.ps1
+```
+
+This script is **idempotent** — safe to run again at any time to pick up new skills.
+
+### What gets shared
+
+| Tool | Mechanism | What is shared |
+|------|-----------|---------------|
+| **Codex** | NTFS Junction per skill → `~/.codex/skills/` | All 16 project skills + 20 command-skills |
+| **Copilot** | `skill_directories` config entry | All 16 project skills + 20 command-skills |
+| **Gemini** | Placeholder `.gemini/instructions.md` | Instructions pending format verification |
+
+> **Copilot note:** Restart VS Code / the Copilot extension after first run to load new skills.
+
+### Verify sharing is working
+
+```powershell
+pwsh -File scripts/verify-multi-agent-sharing.ps1
+```
+
+Exits 0 if all junctions are live and Copilot config is correct. Exits 1 with specific
+diagnostics if anything needs attention.
+
+### Adding new skills
+
+Create a new directory under `.claude/skills/<skill-name>/SKILL.md`, then rerun:
+```powershell
+pwsh -File scripts/setup-sharing.ps1
+```
+The script detects new skills and creates the missing junctions automatically.
+
+### Manual cleanup
+
+There is no automated teardown script. To remove sharing:
+
+**Codex** — Remove junctions manually:
+```powershell
+Get-ChildItem "$env:USERPROFILE\.codex\skills" | Where-Object {
+    (Get-Item $_.FullName -Force).Attributes -band [System.IO.FileAttributes]::ReparsePoint
+} | Where-Object {
+    $_.FullName -like "*plugin-freedom-system*" -or
+    (Get-Content (Join-Path $_.FullName "SKILL.md") -Raw) -match "plugin-freedom-system"
+} | Remove-Item -Force
+```
+
+**Copilot** — Edit `~/.copilot/config.json` and remove the project path from `skill_directories`.
+
+**Gemini** — Delete the `.gemini/` directory in the project root.
+
 ## Acknowledgments
 
 Built with:
