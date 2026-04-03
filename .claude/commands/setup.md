@@ -36,17 +36,33 @@ The skill will:
 
 ## Output
 
-Creates `.claude/system-config.json` with validated dependency paths:
+Creates `.claude/system-config.json` with validated dependency paths. The actual values are **detected at runtime** by the setup flow based on the host platform.
+
+**Template shape** (real values filled in by `/setup`):
 ```json
 {
-  "platform": "darwin",
-  "juce_path": "/Users/username/JUCE",
-  "cmake_path": "/usr/local/bin/cmake",
-  "pluginval_path": "/usr/local/bin/pluginval",
+  "platform": "<detected-at-runtime: win32 | darwin | linux>",
+  "juce_path": "<platform default: C:\\SDKs\\JUCE on Windows, /Applications/JUCE on macOS>",
+  "cmake_path": "<absolute path to cmake binary>",
+  "pluginval_path": "<absolute path to pluginval binary, or null if skipped>",
+  "python_version": "<detected version string>",
+  "validated_at": "<ISO-8601 timestamp>"
+}
+```
+
+**Windows example** (typical first-run result on a Windows host):
+```json
+{
+  "platform": "win32",
+  "juce_path": "C:\\SDKs\\JUCE",
+  "cmake_path": "C:\\Program Files\\CMake\\bin\\cmake.exe",
+  "pluginval_path": "C:\\Tools\\pluginval.exe",
   "python_version": "3.11.5",
   "validated_at": "2025-11-11T10:30:00Z"
 }
 ```
+
+On macOS the same fields appear with `darwin` as the platform value and Unix-style absolute paths (e.g. `/Applications/JUCE` for JUCE, `/usr/local/bin/cmake` for CMake). The setup flow detects these at runtime — no manual editing of `system-config.json` is needed.
 
 This file is gitignored and used by build scripts to locate dependencies.
 
