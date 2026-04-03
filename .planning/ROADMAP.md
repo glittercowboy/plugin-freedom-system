@@ -52,9 +52,9 @@ Plans:
 
 Plans:
 - [x] 03.1-01-PLAN.md — Commands-to-skills converter + idempotent setup-sharing.ps1 (Codex junctions, Copilot config, Gemini probe)
-- [ ] 03.1-02-PLAN.md — Junction verification script + README Multi-Agent section + .gemini placeholder
+- [x] 03.1-02-PLAN.md — Junction verification script + README Multi-Agent section + .gemini placeholder
 
-**Status:** In progress (1/2 plans complete, 2026-04-02)
+**Status:** Partial (2026-04-03)
 
 ## Fase 4: Estabilización
 - [ ] **Tarea 4.1:** Probar flujo completo con `GainKnob` en Windows.
@@ -72,12 +72,12 @@ Plans:
 **Plans:** 4 plans
 
 Plans:
-- [ ] 04-01-PLAN.md — GainKnob Windows build preparation: CMakePresets.json + WebView2 opt-in + per-user VST3 default
-- [ ] 04-02-PLAN.md — Windows end-to-end validation: cmake configure → build → install → pluginval checkpoint
-- [ ] 04-03-PLAN.md — Hardcoded path tokenization in troubleshooting/ and .claude/ files
-- [ ] 04-04-PLAN.md — macOS non-regression static audit + regression checklist
+- [x] 04-01-PLAN.md — GainKnob Windows build preparation: CMakePresets.json + WebView2 opt-in + per-user VST3 default
+- [x] 04-02-PLAN.md — Windows end-to-end validation: cmake configure → build → install → pluginval checkpoint
+- [x] 04-03-PLAN.md — Hardcoded path tokenization in troubleshooting/ and .claude/ files
+- [x] 04-04-PLAN.md — macOS non-regression static audit + regression checklist
 
-**Status:** Planned (2026-04-03)
+**Status:** Partial (2026-04-03)
 
 ## Fase 5: Entrega
 - [x] **Tarea 5.1:** Actualizar `README.md` con sección Windows.
@@ -95,3 +95,46 @@ Plans:
 - [x] 05-02-PLAN.md — README Quick Start, macOS prerequisite note, and delivery report
 
 **Status:** Complete (2026-04-03)
+
+### Phase 6: reconciliar estado y verificacion
+
+**Goal:** Restore trustworthy planning state across ROADMAP, STATE, summaries, and phase verification artifacts so milestone closure can be evaluated mechanically again.
+**Requirements**: MAL-01, MAL-02, MAL-03, MAL-04, MAL-05
+**Gap Closure:** Closes audit contradictions between ROADMAP/STATE and phase artifacts; closes missing verification debt for Phase 03.1 and Phase 04.
+**Depends on:** Phase 5
+**Plans:** 2 plans
+
+Plans:
+- [x] 06-01-PLAN.md — Reconcile roadmap/state markers with actual phase artifacts and human checkpoints
+- [ ] 06-02-PLAN.md — Add phase-level verification artifacts for 03.1 and 04 with explicit pending/runtime blockers
+
+**Status:** In progress (1/2 plans complete, 2026-04-03)
+
+### Phase 7: portabilidad real del workspace autonomo
+
+**Goal:** Make the installer-generated plugin workspace genuinely autonomous and platform-specialized by fixing injected guidance portability and link-synchronization behavior.
+**Requirements**: Tarea 4.2, PH5-SCAFFOLD
+**Gap Closure:** Closes standalone workspace portability and scaffold integration gaps found between Phases 03.1, 04, and 05.
+**Depends on:** Phase 6
+**Plans:** 2 plans
+
+Plans:
+- [ ] 07-01-PLAN.md — Remove stale darwin and /Users examples from injected workspace guidance
+- [ ] 07-02-PLAN.md — Fix PLUGINS.md synchronization/link semantics and verify autonomous workspace behavior
+
+**Status:** Planned (2026-04-03)
+
+### Phase 8: evidencia real de validacion cruzada
+
+**Goal:** Capture the missing real-host evidence for Windows DAW validation, installer bootstrap completion, and macOS non-regression so the remaining milestone gates can close on runtime proof.
+**Requirements**: Tarea 4.1, Tarea 4.3, PH5-BOOTSTRAP, PH5-SHARING
+**Gap Closure:** Closes the remaining human/runtime blockers for GainKnob Windows validation, real-host installer bootstrap, and macOS regression validation.
+**Depends on:** Phase 7
+**Plans:** 3 plans
+
+Plans:
+- [ ] 08-01-PLAN.md — Run and document the pending Windows GainKnob DAW checkpoint
+- [ ] 08-02-PLAN.md — Complete a real-host installer bootstrap through sharing, scaffold injection, and final configure
+- [ ] 08-03-PLAN.md — Perform macOS non-regression validation with host evidence and closure notes
+
+**Status:** Planned (2026-04-03)
