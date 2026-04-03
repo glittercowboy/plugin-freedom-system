@@ -2,6 +2,9 @@
 
 #include <JuceHeader.h>
 
+#include "YinPitchDetector.h"
+#include "ScaleIntervalEngine.h"
+
 class HarmIntAudioProcessor final : public juce::AudioProcessor
 {
 public:
@@ -60,10 +63,24 @@ private:
     // -----------------------------------------------------------------------
     // DSP members — prepared in prepareToPlay(), used in processBlock()
     // Stage 1: passthrough with DryWetMixer + Gain scaffolding
-    // Stage 2 will add: YinPitchDetector, ScaleIntervalEngine, PhaseVocoder
+    // Stage 2 (Phase 3.2): YIN pitch detector + scale/interval engine
+    // Stage 2 (Phase 3.3): Phase Vocoder pitch shifter (todo)
     // -----------------------------------------------------------------------
     juce::dsp::DryWetMixer<float> dryWetMixer;
     juce::dsp::Gain<float>        harmonyGain;
+
+    // Phase 3.2 — pitch detection and scale/interval math
+    YinPitchDetector    yinDetector;
+    ScaleIntervalEngine scaleEngine;
+
+    // Pre-allocated harmony buffer: Phase 3.3 (Phase Vocoder) writes into this.
+    // Declared now so processBlock and the header don't need changes in 3.3.
+    juce::AudioBuffer<float> harmonyBuffer;
+
+    // Most-recent pitch-shift ratio from scale engine (updated every YIN hop).
+    // Phase 3.3 reads this to drive the Phase Vocoder.
+    // When YIN is unvoiced the last valid ratio is held (avoids transient gaps).
+    float currentPitchRatio { 1.0f };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (HarmIntAudioProcessor)
 };

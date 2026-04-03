@@ -22,6 +22,8 @@ target_sources(HarmInt
     PRIVATE
         Source/PluginProcessor.cpp
         Source/PluginEditor.cpp
+        Source/YinPitchDetector.cpp
+        Source/ScaleIntervalEngine.cpp
 )
 
 target_include_directories(HarmInt

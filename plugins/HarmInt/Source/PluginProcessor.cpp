@@ -98,12 +98,24 @@ void HarmIntAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBloc
     // Seed with current parameter values so first block isn't silent
     dryWetMixer.setWetMixProportion (mixParam->get());
     harmonyGain.setGainLinear (harmonyLevelParam->get());
+
+    // Phase 3.2 — prepare YIN pitch detector
+    yinDetector.prepare (sampleRate);
+    yinDetector.reset();
+
+    // Pre-allocate harmony buffer (Phase 3.3 Phase Vocoder writes into this)
+    harmonyBuffer.setSize (getTotalNumOutputChannels(), samplesPerBlock);
+    harmonyBuffer.clear();
 }
 
 void HarmIntAudioProcessor::releaseResources()
 {
     dryWetMixer.reset();
     harmonyGain.reset();
+
+    // Phase 3.2 — reset YIN state and free harmony buffer
+    yinDetector.reset();
+    harmonyBuffer.setSize (0, 0);
 }
 
 #if !JucePlugin_IsMidiEffect
@@ -159,13 +171,39 @@ void HarmIntAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
         buffer.clear (ch, 0, buffer.getNumSamples());
 
     // -----------------------------------------------------------------
-    // 3. DSP passthrough with DryWetMixer and HarmonyGain
-    //    Signal chain (Stage 1 — no pitch shift yet):
+    // 3. Pitch detection + scale/interval computation  (Phase 3.2)
+    //
+    //    YIN analyses channel 0 (left / mono guitar signal).
+    //    When a voiced frame is detected, the scale engine computes the
+    //    diatonic target note and stores the pitch-shift ratio.
+    //    When unvoiced the last valid ratio is held so there are no
+    //    silent gaps during transients — Phase 3.3 reads currentPitchRatio
+    //    to drive the Phase Vocoder.
+    // -----------------------------------------------------------------
+    {
+        const float* inputData = buffer.getReadPointer (0);
+        const PitchResult pitch = yinDetector.process (inputData, buffer.getNumSamples());
+
+        if (pitch.isVoiced)
+        {
+            currentPitchRatio = scaleEngine.computePitchShiftRatio (
+                pitch.midiNote,
+                rootNoteParam ->getIndex(),
+                scaleTypeParam->getIndex(),
+                intervalParam ->getIndex());
+        }
+        // When unvoiced: hold lastResult (currentPitchRatio unchanged).
+        // Phase 3.3 will apply currentPitchRatio inside the Phase Vocoder.
+    }
+
+    // -----------------------------------------------------------------
+    // 4. DSP passthrough with DryWetMixer and HarmonyGain
+    //    Signal chain (Phase 3.1/3.2 — no pitch shift yet):
     //      pushDrySamples  → store original signal
     //      harmonyGain     → scale "wet" signal by HARMONY_LEVEL
     //      mixWetSamples   → blend dry + wet according to MIX
     //
-    //    Stage 2 will insert the Phase Vocoder between pushDrySamples
+    //    Phase 3.3 will insert the Phase Vocoder between pushDrySamples
     //    and harmonyGain so the wet path carries the pitched signal.
     // -----------------------------------------------------------------
     juce::dsp::AudioBlock<float>            block   (buffer);
