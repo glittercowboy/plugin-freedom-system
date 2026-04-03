@@ -13,11 +13,29 @@ Phase 05 now ships a cross-platform bootstrap entrypoint at `scripts/install.ps1
 
 ## Validation Performed
 
-- Plan `05-01` delivered and validated the bootstrapper contract: installer wizard, JUCE provisioning, plugin scaffolding, sharing invocation, and preset-based CMake configure.
+- Dry-run and implementation validation from plans `05-01` and `05-02` established the bootstrapper contract: installer wizard, JUCE provisioning path, plugin scaffolding, sharing invocation, preset-based CMake configure, and README/report coverage.
 - Plan `05-02` verified the documentation and report artifacts directly:
   - `Select-String -Path README.md -Pattern 'pwsh -File scripts/install.ps1','PowerShell 7','Quick Start'`
   - `Test-Path .planning/phases/05-crear-instalador/05-REPORT.md`
 
+## Real-Host Non-Dry-Run Evidence
+
+Plan `05-04` attempted a real non-dry-run bootstrap from a disposable worktree and recorded the result in `.planning/phases/05-crear-instalador/05-REALHOST-EVIDENCE.md`.
+
+- Exact installer command exercised: `pwsh -NoProfile -File .\scripts\install.ps1 -NonInteractive -PluginName RealHostBootstrap0504 -CompanyName RealHostLab -PluginType Effect`
+- Host context: Windows 10 Pro 25H2 (`10.0.26200.8037`) on `DESKTOP-ONVB1PV`
+- Dependencies already present before the run: Git, CMake, Visual Studio 2022 C++ toolchain
+- Dependency missing before the run: `C:\SDKs\JUCE`
+
+Observed outcome:
+
+- The installer passed Git, CMake, and build-toolchain preflight on the real host.
+- The non-dry-run path failed in `JUCE preflight` when it requested elevation to create `C:\SDKs`.
+- Windows returned `El usuario ha cancelado la operación`, so JUCE provisioning did not complete.
+- Because the bootstrap stopped at JUCE provisioning, `setup-sharing.ps1`, plugin scaffold generation, and the final `cmake --preset windows-vs2022` validation were not reached.
+
+This means Phase 05 now has real-host evidence, but it is evidence of a blocked end-to-end bootstrap on this machine, not evidence of a successful full bootstrap.
+
 ## Remaining Caveat
 
-The unresolved platform caveat is macOS bootstrap on a truly fresh machine. The repository now states the real requirement: install PowerShell 7 first, then run the installer with `pwsh`. This phase does not add a shell wrapper or a zero-prerequisite macOS launcher.
+The unresolved platform caveat is no longer only documentation-level macOS bootstrap. The report now also has a verified Windows host blocker: on a machine without JUCE already present at `C:\SDKs\JUCE`, successful non-dry-run bootstrap still depends on approving the installer's elevated Windows step for `C:\SDKs` creation. The repository does not yet contain real-host proof of a completed provisioning -> sharing -> scaffold -> `cmake --preset` chain on such a host.
