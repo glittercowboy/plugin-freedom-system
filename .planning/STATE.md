@@ -47,10 +47,13 @@ progress:
 - Files: 23
 
 ## Session
-- Stopped at: Completed 03.1-01-PLAN.md
-- Resume file: None
+- Stopped at: Phase 05 context gathered
+- Resume file: .planning/phases/05-crear-instalador/05-CONTEXT.md
 
 ## Accumulated Context
+
+### Roadmap Evolution
+- Phase 5 added: crear instalador
 - JUCE_PATH is now a CMake CACHE variable with OS-specific defaults (C:/SDKs/JUCE on Windows, /Applications/JUCE on macOS); overridable via -DJUCE_PATH.
 - Root CMakeLists.txt produces a FATAL_ERROR when JUCE_PATH does not exist, failing early with a clear message.
 - JUCE_VST3_DESTINATION and JUCE_AU_DESTINATION are defined at root CMakeLists for a single per-project override point.
