@@ -106,9 +106,9 @@ Plans:
 
 Plans:
 - [x] 06-01-PLAN.md — Reconcile roadmap/state markers with actual phase artifacts and human checkpoints
-- [ ] 06-02-PLAN.md — Add phase-level verification artifacts for 03.1 and 04 with explicit pending/runtime blockers
+- [x] 06-02-PLAN.md — Add phase-level verification artifacts for 03.1 and 04 with explicit pending/runtime blockers
 
-**Status:** In progress (1/2 plans complete, 2026-04-03)
+**Status:** Complete (2026-04-03)
 
 ### Phase 7: portabilidad real del workspace autonomo
 
@@ -119,10 +119,10 @@ Plans:
 **Plans:** 2 plans
 
 Plans:
-- [ ] 07-01-PLAN.md — Remove stale darwin and /Users examples from injected workspace guidance
+- [x] 07-01-PLAN.md — Remove stale darwin and /Users examples from injected workspace guidance
 - [ ] 07-02-PLAN.md — Fix PLUGINS.md synchronization/link semantics and verify autonomous workspace behavior
 
-**Status:** Planned (2026-04-03)
+**Status:** In progress (1/2 plans complete, 2026-04-03)
 
 ### Phase 8: evidencia real de validacion cruzada
 

@@ -3,12 +3,12 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: in_progress
-last_updated: "2026-04-03T14:49:09.6150646-03:00"
+last_updated: "2026-04-03T15:14:33.7833878-03:00"
 progress:
   total_phases: 9
-  completed_phases: 3
+  completed_phases: 4
   total_plans: 25
-  completed_plans: 20
+  completed_plans: 22
 ---
 
 # Estado del Proyecto: Soporte Windows
@@ -20,16 +20,16 @@ progress:
 - [x] Fase 3.1: Soporte Multi-Agente (Codex, Copilot, Gemini)
 - [ ] Fase 4: Validación & Testing en Windows
 - [ ] Fase 5: Crear instalador
-- [ ] Fase 6: Reconciliar estado y verificación
+- [x] Fase 6: Reconciliar estado y verificación
 - [ ] Fase 7: Portabilidad real del workspace autónomo
 - [ ] Fase 8: Evidencia real de validación cruzada
 
 ## Estado Actual
-- **Fase:** 06-reconciliar-estado-y-verificacion
-- **Plan actual:** 06-02 blocked: `06-02-PLAN.md` is referenced in ROADMAP but missing from the phase directory
+- **Fase:** 07-portabilidad-real-del-workspace-autonomo
+- **Plan actual:** 07-02
 - **Planes completados en la fase:** 1 de 2
-- **Último cambio:** Completed Phase 06 plan 01 reconciliation; ROADMAP/STATE now match Phase 03.1 and Phase 04 evidence, and execution is blocked until `06-02-PLAN.md` exists.
-- **Acción sugerida:** Restore or create `06-02-PLAN.md`, then rerun `$gsd-execute-phase 06`.
+- **Último cambio:** Completed Phase 07 plan 01 — removed stale macOS defaults from injected .claude/ setup chain; Windows-first guidance now in all setup files.
+- **Acción sugerida:** Execute plan 07-02.
 
 ## Progress
 - Phase 01-cimientos(infraestructura): 1/1 plans complete
@@ -54,20 +54,22 @@ progress:
   - Plan 05-02: complete
   - Plan 05-03: complete
   - Plan 05-04: complete (real-host evidence incomplete)
-- Phase 06-reconciliar-estado-y-verificacion: 1/2 plans complete
+- Phase 06-reconciliar-estado-y-verificacion: 2/2 plans complete
   - Plan 06-01: complete
-- Phase 07-portabilidad-real-del-workspace-autonomo: 0/2 plans complete
+  - Plan 06-02: complete
+- Phase 07-portabilidad-real-del-workspace-autonomo: 1/2 plans complete
+  - Plan 07-01: complete
 - Phase 08-evidencia-real-de-validacion-cruzada: 0/3 plans complete
 
 ## Performance Metrics
 - Last run: 2026-04-03
-- Duration: 45 min
-- Tasks: 12
-- Files: 35
+- Duration: 35 min
+- Tasks: 2
+- Files: 5
 
 ## Session
-- Stopped at: Phase 6 context gathered
-- Resume file: .planning/phases/06-reconciliar-estado-y-verificacion/06-CONTEXT.md
+- Stopped at: Completed Phase 07 plan 01 — platform-correct setup guidance
+- Resume file: .planning/phases/07-portabilidad-real-del-workspace-autonomo/07-01-SUMMARY.md
 
 ## Accumulated Context
 
@@ -109,3 +111,4 @@ progress:
 - `setup-sharing.ps1` remains fully Windows-oriented for Codex Junctions, Copilot config updates, and Gemini probing, but now returns cleanly on macOS after stating that those Windows-specific steps are not portable as-is.
 - `README.md` Quick Start now points directly to `pwsh -File scripts/install.ps1`, summarizes the first-run wizard, and documents PowerShell 7 as a non-optional prerequisite on fresh macOS machines.
 - Phase 05 has an owner-facing delivery report at `.planning/phases/05-crear-instalador/05-REPORT.md` that distinguishes shipped installer behavior from the validation actually performed.
+- Phase 07-01: Injected `.claude/` setup chain is now platform-correct — `setup.md` and all system-setup skill files use Windows-first examples (`win32`, `C:\SDKs\JUCE`, PowerShell wrappers) and label macOS sections as macOS-specific. No stale `"platform": "darwin"` or `/Users/*/JUCE` defaults remain in the injected workspace.
