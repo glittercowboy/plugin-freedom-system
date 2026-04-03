@@ -488,6 +488,455 @@ function Install-JucePinned {
     Invoke-NativeCommand -FilePath $gitInfo.Path -ArgumentList $cloneArgs
 }
 
+function Convert-ToIdentifier {
+    param(
+        [Parameter(Mandatory)]
+        [string]$Value,
+
+        [string]$Fallback = 'Plugin'
+    )
+
+    $normalized = ($Value -replace '[^A-Za-z0-9]', '')
+    if ([string]::IsNullOrWhiteSpace($normalized)) {
+        $normalized = $Fallback
+    }
+
+    if ($normalized[0] -match '\d') {
+        $normalized = "$Fallback$normalized"
+    }
+
+    $normalized
+}
+
+function Convert-ToFourCharCode {
+    param(
+        [Parameter(Mandatory)]
+        [string]$Value,
+
+        [Parameter(Mandatory)]
+        [string]$Fallback
+    )
+
+    $candidate = ($Value.ToUpperInvariant() -replace '[^A-Z0-9]', '')
+    if ([string]::IsNullOrWhiteSpace($candidate)) {
+        $candidate = $Fallback.ToUpperInvariant()
+    }
+
+    if ($candidate.Length -lt 4) {
+        $candidate = $candidate.PadRight(4, 'X')
+    }
+
+    $candidate.Substring(0, 4)
+}
+
+function Write-Utf8File {
+    param(
+        [Parameter(Mandatory)]
+        [string]$Path,
+
+        [Parameter(Mandatory)]
+        [string]$Content
+    )
+
+    if ($DryRun) {
+        Write-InstallerLine -Level INFO -Message "[DryRun] Would write $Path"
+        return
+    }
+
+    $parent = Split-Path -Parent $Path
+    if ($parent -and -not (Test-Path -LiteralPath $parent)) {
+        New-Item -ItemType Directory -Path $parent -Force | Out-Null
+    }
+
+    Set-Content -LiteralPath $Path -Value $Content -Encoding utf8NoBOM
+}
+
+function Test-PluginScaffold {
+    param(
+        [Parameter(Mandatory)]
+        [pscustomobject]$Metadata
+    )
+
+    $requiredFiles = @(
+        (Join-Path $Metadata.PluginRoot 'CMakeLists.txt'),
+        (Join-Path $Metadata.SourceRoot 'PluginProcessor.h'),
+        (Join-Path $Metadata.SourceRoot 'PluginProcessor.cpp'),
+        (Join-Path $Metadata.SourceRoot 'PluginEditor.h'),
+        (Join-Path $Metadata.SourceRoot 'PluginEditor.cpp')
+    )
+
+    foreach ($file in $requiredFiles) {
+        if (-not (Test-Path -LiteralPath $file -PathType Leaf)) {
+            return $false
+        }
+    }
+
+    return $true
+}
+
+function Get-PluginCMakeTemplate {
+    param(
+        [Parameter(Mandatory)]
+        [pscustomobject]$Metadata
+    )
+
+    @"
+cmake_minimum_required(VERSION 3.15)
+
+# Plugin formats: AU is macOS-only; VST3 and Standalone are cross-platform
+if(WIN32)
+    set($($Metadata.FormatsVariable) VST3 Standalone)
+else()
+    set($($Metadata.FormatsVariable) VST3 AU Standalone)
+endif()
+
+juce_add_plugin($($Metadata.TargetName)
+    COMPANY_NAME "$($Metadata.CompanyName)"
+    PLUGIN_MANUFACTURER_CODE $($Metadata.ManufacturerCode)
+    PLUGIN_CODE $($Metadata.PluginCode)
+    FORMATS `${$($Metadata.FormatsVariable)}
+    IS_SYNTH $($Metadata.IsSynthLiteral)
+    NEEDS_MIDI_INPUT $($Metadata.NeedsMidiInputLiteral)
+    NEEDS_MIDI_OUTPUT FALSE
+    PRODUCT_NAME "$($Metadata.ProductName)"
+)
+
+target_sources($($Metadata.TargetName)
+    PRIVATE
+        Source/PluginProcessor.cpp
+        Source/PluginEditor.cpp
+)
+
+target_include_directories($($Metadata.TargetName)
+    PRIVATE
+        Source
+)
+
+target_link_libraries($($Metadata.TargetName)
+    PRIVATE
+        juce::juce_audio_basics
+        juce::juce_audio_devices
+        juce::juce_audio_formats
+        juce::juce_audio_plugin_client
+        juce::juce_audio_processors
+        juce::juce_audio_utils
+        juce::juce_core
+        juce::juce_data_structures
+        juce::juce_events
+        juce::juce_graphics
+        juce::juce_gui_basics
+    PUBLIC
+        juce::juce_recommended_config_flags
+        juce::juce_recommended_lto_flags
+        juce::juce_recommended_warning_flags
+)
+
+juce_generate_juce_header($($Metadata.TargetName))
+
+target_compile_definitions($($Metadata.TargetName)
+    PUBLIC
+        JUCE_VST3_CAN_REPLACE_VST2=0
+)
+"@
+}
+
+function Get-PluginProcessorHeaderTemplate {
+    param(
+        [Parameter(Mandatory)]
+        [pscustomobject]$Metadata
+    )
+
+    @"
+#pragma once
+
+#include <JuceHeader.h>
+
+class $($Metadata.ClassName)AudioProcessor final : public juce::AudioProcessor
+{
+public:
+    $($Metadata.ClassName)AudioProcessor();
+    ~$($Metadata.ClassName)AudioProcessor() override = default;
+
+    void prepareToPlay(double sampleRate, int samplesPerBlock) override;
+    void releaseResources() override;
+
+#if !JucePlugin_IsMidiEffect
+    bool isBusesLayoutSupported(const BusesLayout& layouts) const override;
+#endif
+
+    void processBlock(juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
+
+    juce::AudioProcessorEditor* createEditor() override;
+    bool hasEditor() const override;
+
+    const juce::String getName() const override;
+
+    bool acceptsMidi() const override;
+    bool producesMidi() const override;
+    bool isMidiEffect() const override;
+    double getTailLengthSeconds() const override;
+
+    int getNumPrograms() override;
+    int getCurrentProgram() override;
+    void setCurrentProgram(int index) override;
+    const juce::String getProgramName(int index) override;
+    void changeProgramName(int index, const juce::String& newName) override;
+
+    void getStateInformation(juce::MemoryBlock& destData) override;
+    void setStateInformation(const void* data, int sizeInBytes) override;
+
+private:
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR($($Metadata.ClassName)AudioProcessor)
+};
+"@
+}
+
+function Get-PluginProcessorSourceTemplate {
+    param(
+        [Parameter(Mandatory)]
+        [pscustomobject]$Metadata
+    )
+
+    $busLayout = if ($Metadata.PluginType -eq 'Instrument') {
+@"
+#if !JucePlugin_IsMidiEffect
+    BusesProperties()
+        .withOutput("Output", juce::AudioChannelSet::stereo(), true)
+#endif
+"@
+    } else {
+@"
+#if !JucePlugin_IsMidiEffect
+    BusesProperties()
+        .withInput("Input", juce::AudioChannelSet::stereo(), true)
+        .withOutput("Output", juce::AudioChannelSet::stereo(), true)
+#endif
+"@
+    }
+
+    $layoutCheck = if ($Metadata.PluginType -eq 'Instrument') {
+@"
+    const auto output = layouts.getMainOutputChannelSet();
+    return output == juce::AudioChannelSet::mono() || output == juce::AudioChannelSet::stereo();
+"@
+    } else {
+@"
+    const auto output = layouts.getMainOutputChannelSet();
+    if (output != juce::AudioChannelSet::mono() && output != juce::AudioChannelSet::stereo())
+        return false;
+
+    return output == layouts.getMainInputChannelSet();
+"@
+    }
+
+    @"
+#include "PluginProcessor.h"
+#include "PluginEditor.h"
+
+$($Metadata.ClassName)AudioProcessor::$($Metadata.ClassName)AudioProcessor()
+    : juce::AudioProcessor(
+$busLayout
+    )
+{
+}
+
+void $($Metadata.ClassName)AudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
+{
+    juce::ignoreUnused(sampleRate, samplesPerBlock);
+}
+
+void $($Metadata.ClassName)AudioProcessor::releaseResources()
+{
+}
+
+#if !JucePlugin_IsMidiEffect
+bool $($Metadata.ClassName)AudioProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const
+{
+$layoutCheck
+}
+#endif
+
+void $($Metadata.ClassName)AudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages)
+{
+    juce::ScopedNoDenormals noDenormals;
+    juce::ignoreUnused(midiMessages);
+
+    for (auto channel = getTotalNumInputChannels(); channel < getTotalNumOutputChannels(); ++channel)
+        buffer.clear(channel, 0, buffer.getNumSamples());
+}
+
+juce::AudioProcessorEditor* $($Metadata.ClassName)AudioProcessor::createEditor()
+{
+    return new $($Metadata.ClassName)AudioProcessorEditor(*this);
+}
+
+bool $($Metadata.ClassName)AudioProcessor::hasEditor() const
+{
+    return true;
+}
+
+const juce::String $($Metadata.ClassName)AudioProcessor::getName() const
+{
+    return JucePlugin_Name;
+}
+
+bool $($Metadata.ClassName)AudioProcessor::acceptsMidi() const
+{
+    return $($Metadata.AcceptsMidiLiteral);
+}
+
+bool $($Metadata.ClassName)AudioProcessor::producesMidi() const
+{
+    return false;
+}
+
+bool $($Metadata.ClassName)AudioProcessor::isMidiEffect() const
+{
+    return false;
+}
+
+double $($Metadata.ClassName)AudioProcessor::getTailLengthSeconds() const
+{
+    return 0.0;
+}
+
+int $($Metadata.ClassName)AudioProcessor::getNumPrograms()
+{
+    return 1;
+}
+
+int $($Metadata.ClassName)AudioProcessor::getCurrentProgram()
+{
+    return 0;
+}
+
+void $($Metadata.ClassName)AudioProcessor::setCurrentProgram(int index)
+{
+    juce::ignoreUnused(index);
+}
+
+const juce::String $($Metadata.ClassName)AudioProcessor::getProgramName(int index)
+{
+    juce::ignoreUnused(index);
+    return {};
+}
+
+void $($Metadata.ClassName)AudioProcessor::changeProgramName(int index, const juce::String& newName)
+{
+    juce::ignoreUnused(index, newName);
+}
+
+void $($Metadata.ClassName)AudioProcessor::getStateInformation(juce::MemoryBlock& destData)
+{
+    juce::ignoreUnused(destData);
+}
+
+void $($Metadata.ClassName)AudioProcessor::setStateInformation(const void* data, int sizeInBytes)
+{
+    juce::ignoreUnused(data, sizeInBytes);
+}
+"@
+}
+
+function Get-PluginEditorHeaderTemplate {
+    param(
+        [Parameter(Mandatory)]
+        [pscustomobject]$Metadata
+    )
+
+    @"
+#pragma once
+
+#include <JuceHeader.h>
+#include "PluginProcessor.h"
+
+class $($Metadata.ClassName)AudioProcessorEditor final : public juce::AudioProcessorEditor
+{
+public:
+    explicit $($Metadata.ClassName)AudioProcessorEditor($($Metadata.ClassName)AudioProcessor&);
+    ~$($Metadata.ClassName)AudioProcessorEditor() override = default;
+
+    void paint(juce::Graphics&) override;
+    void resized() override;
+
+private:
+    $($Metadata.ClassName)AudioProcessor& processor;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR($($Metadata.ClassName)AudioProcessorEditor)
+};
+"@
+}
+
+function Get-PluginEditorSourceTemplate {
+    param(
+        [Parameter(Mandatory)]
+        [pscustomobject]$Metadata
+    )
+
+    @"
+#include "PluginEditor.h"
+
+$($Metadata.ClassName)AudioProcessorEditor::$($Metadata.ClassName)AudioProcessorEditor($($Metadata.ClassName)AudioProcessor& processorToEdit)
+    : juce::AudioProcessorEditor(&processorToEdit),
+      processor(processorToEdit)
+{
+    setSize(420, 180);
+}
+
+void $($Metadata.ClassName)AudioProcessorEditor::paint(juce::Graphics& g)
+{
+    juce::ignoreUnused(processor);
+
+    g.fillAll(juce::Colours::black);
+    g.setColour(juce::Colours::white);
+    g.setFont(juce::FontOptions(28.0f));
+    g.drawFittedText("$($Metadata.ProductName)", getLocalBounds().removeFromTop(92), juce::Justification::centred, 1);
+    g.setFont(juce::FontOptions(15.0f));
+    g.drawFittedText("$($Metadata.PluginType) scaffold generated by scripts/install.ps1", getLocalBounds().reduced(20), juce::Justification::centredBottom, 2);
+}
+
+void $($Metadata.ClassName)AudioProcessorEditor::resized()
+{
+}
+"@
+}
+
+function New-PluginScaffold {
+    param(
+        [Parameter(Mandatory)]
+        [pscustomobject]$Metadata
+    )
+
+    if ((Test-Path -LiteralPath $Metadata.PluginRoot) -and (-not (Test-PluginScaffold -Metadata $Metadata))) {
+        throw "Plugin directory '$($Metadata.PluginRoot)' already exists but does not match the expected scaffold."
+    }
+
+    if ($DryRun) {
+        Write-InstallerLine -Level INFO -Message "[DryRun] Would scaffold $($Metadata.PluginRoot)"
+    } else {
+        New-Item -ItemType Directory -Path $Metadata.SourceRoot -Force | Out-Null
+    }
+
+    Write-Utf8File -Path (Join-Path $Metadata.PluginRoot 'CMakeLists.txt') -Content (Get-PluginCMakeTemplate -Metadata $Metadata)
+    Write-Utf8File -Path (Join-Path $Metadata.SourceRoot 'PluginProcessor.h') -Content (Get-PluginProcessorHeaderTemplate -Metadata $Metadata)
+    Write-Utf8File -Path (Join-Path $Metadata.SourceRoot 'PluginProcessor.cpp') -Content (Get-PluginProcessorSourceTemplate -Metadata $Metadata)
+    Write-Utf8File -Path (Join-Path $Metadata.SourceRoot 'PluginEditor.h') -Content (Get-PluginEditorHeaderTemplate -Metadata $Metadata)
+    Write-Utf8File -Path (Join-Path $Metadata.SourceRoot 'PluginEditor.cpp') -Content (Get-PluginEditorSourceTemplate -Metadata $Metadata)
+}
+
+function Invoke-CMakePresetValidation {
+    param(
+        [Parameter(Mandatory)]
+        [pscustomobject]$Platform
+    )
+
+    if (-not (Test-Path -LiteralPath (Join-Path $script:RepositoryRoot 'CMakePresets.json'))) {
+        throw 'CMakePresets.json is required before validation can run.'
+    }
+
+    Invoke-NativeCommand -FilePath 'cmake' -ArgumentList @('--preset', $Platform.ConfigurePreset)
+}
+
 function Resolve-PluginMetadata {
     $resolvedName = Read-WizardValue -Prompt 'Plugin name' -DefaultValue $PluginName
     if ([string]::IsNullOrWhiteSpace($resolvedName)) {
@@ -509,10 +958,27 @@ function Resolve-PluginMetadata {
         throw "Unsupported plugin type '$resolvedType'. Choose Effect or Instrument."
     }
 
+    $targetName = Convert-ToIdentifier -Value $resolvedName.Trim()
+    $className = Convert-ToIdentifier -Value $targetName -Fallback 'Plugin'
+    $companyIdentifier = Convert-ToIdentifier -Value $resolvedCompany.Trim() -Fallback 'Company'
+    $pluginRoot = Join-Path $script:RepositoryRoot ('plugins/' + $targetName)
+    $sourceRoot = Join-Path $pluginRoot 'Source'
+
     [pscustomobject]@{
-        PluginName = $resolvedName.Trim()
+        PluginName = $targetName
         CompanyName = $resolvedCompany.Trim()
         PluginType = $resolvedType
+        ProductName = $resolvedName.Trim()
+        TargetName = $targetName
+        ClassName = $className
+        PluginRoot = $pluginRoot
+        SourceRoot = $sourceRoot
+        FormatsVariable = ($targetName.ToUpperInvariant() + '_FORMATS')
+        ManufacturerCode = Convert-ToFourCharCode -Value $companyIdentifier -Fallback 'COMP'
+        PluginCode = Convert-ToFourCharCode -Value $targetName -Fallback 'PLUG'
+        IsSynthLiteral = if ($resolvedType -eq 'Instrument') { 'TRUE' } else { 'FALSE' }
+        NeedsMidiInputLiteral = if ($resolvedType -eq 'Instrument') { 'TRUE' } else { 'FALSE' }
+        AcceptsMidiLiteral = if ($resolvedType -eq 'Instrument') { 'true' } else { 'false' }
     }
 }
 
@@ -574,9 +1040,23 @@ if (-not $SkipSharing) {
 
 Write-InstallerLine -Level STEP -Message 'Preflight summary'
 Write-InstallerLine -Level INFO -Message "Platform: $($platform.Name)"
-Write-InstallerLine -Level INFO -Message "Plugin: $($metadata.PluginName) ($($metadata.PluginType))"
+Write-InstallerLine -Level INFO -Message "Plugin: $($metadata.ProductName) -> plugins/$($metadata.PluginName) ($($metadata.PluginType))"
 Write-InstallerLine -Level INFO -Message "Company: $($metadata.CompanyName)"
 Write-InstallerLine -Level INFO -Message "Git: $(Get-ToolVersionLine -CommandName 'git')"
 Write-InstallerLine -Level INFO -Message "CMake: $(Get-ToolVersionLine -CommandName 'cmake')"
 Write-InstallerLine -Level INFO -Message "JUCE path: $($platform.DefaultJucePath)"
-Write-InstallerLine -Level OK -Message 'Preflight complete. Scaffold and configure steps will run next once enabled for this phase task.'
+Write-InstallerLine -Level INFO -Message "CMake preset: cmake --preset $($platform.ConfigurePreset)"
+
+[void](Invoke-IdempotentStep -Name 'Plugin scaffold generation' -Test {
+    Test-PluginScaffold -Metadata $metadata
+} -Action {
+    New-PluginScaffold -Metadata $metadata
+})
+
+[void](Invoke-IdempotentStep -Name 'CMake configure validation' -Test {
+    $false
+} -Action {
+    Invoke-CMakePresetValidation -Platform $platform
+})
+
+Write-InstallerLine -Level OK -Message "Bootstrap complete for $($metadata.ProductName)."
