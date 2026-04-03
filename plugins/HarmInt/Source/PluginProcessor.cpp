@@ -103,6 +103,9 @@ void HarmIntAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBloc
     yinDetector.prepare (sampleRate);
     yinDetector.reset();
 
+    // Phase 3.3 — prepare Phase Vocoder pitch shifter
+    pitchVocoder.prepare (sampleRate, samplesPerBlock);
+
     // Pre-allocate harmony buffer (Phase 3.3 Phase Vocoder writes into this)
     harmonyBuffer.setSize (getTotalNumOutputChannels(), samplesPerBlock);
     harmonyBuffer.clear();
@@ -113,8 +116,13 @@ void HarmIntAudioProcessor::releaseResources()
     dryWetMixer.reset();
     harmonyGain.reset();
 
-    // Phase 3.2 — reset YIN state and free harmony buffer
+    // Phase 3.2 — reset YIN state
     yinDetector.reset();
+
+    // Phase 3.3 — reset Phase Vocoder state
+    pitchVocoder.reset();
+
+    // Free harmony buffer
     harmonyBuffer.setSize (0, 0);
 }
 
@@ -177,50 +185,80 @@ void HarmIntAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
     //    When a voiced frame is detected, the scale engine computes the
     //    diatonic target note and stores the pitch-shift ratio.
     //    When unvoiced the last valid ratio is held so there are no
-    //    silent gaps during transients — Phase 3.3 reads currentPitchRatio
-    //    to drive the Phase Vocoder.
-    // -----------------------------------------------------------------
-    {
-        const float* inputData = buffer.getReadPointer (0);
-        const PitchResult pitch = yinDetector.process (inputData, buffer.getNumSamples());
-
-        if (pitch.isVoiced)
-        {
-            currentPitchRatio = scaleEngine.computePitchShiftRatio (
-                pitch.midiNote,
-                rootNoteParam ->getIndex(),
-                scaleTypeParam->getIndex(),
-                intervalParam ->getIndex());
-        }
-        // When unvoiced: hold lastResult (currentPitchRatio unchanged).
-        // Phase 3.3 will apply currentPitchRatio inside the Phase Vocoder.
-    }
-
-    // -----------------------------------------------------------------
-    // 4. DSP passthrough with DryWetMixer and HarmonyGain
-    //    Signal chain (Phase 3.1/3.2 — no pitch shift yet):
-    //      pushDrySamples  → store original signal
-    //      harmonyGain     → scale "wet" signal by HARMONY_LEVEL
-    //      mixWetSamples   → blend dry + wet according to MIX
+    //    silent gaps during transients.
     //
-    //    Phase 3.3 will insert the Phase Vocoder between pushDrySamples
-    //    and harmonyGain so the wet path carries the pitched signal.
+    //    NOTE: pitch is declared at function scope (not in a sub-block) so
+    //    that pitch.isVoiced is accessible in the Phase Vocoder section below.
     // -----------------------------------------------------------------
-    juce::dsp::AudioBlock<float>            block   (buffer);
-    juce::dsp::ProcessContextReplacing<float> context (block);
+    const PitchResult pitch = yinDetector.process (buffer.getReadPointer (0),
+                                                   buffer.getNumSamples());
+    if (pitch.isVoiced)
+    {
+        currentPitchRatio = scaleEngine.computePitchShiftRatio (
+            pitch.midiNote,
+            rootNoteParam ->getIndex(),
+            scaleTypeParam->getIndex(),
+            intervalParam ->getIndex());
+    }
+    // When unvoiced: hold last ratio (currentPitchRatio unchanged).
 
-    // Update MIX parameter in the mixer (called every block — cheap)
+    // =================================================================
+    // 4. Full signal chain  (Phase 3.3)
+    //
+    //    Flow:  dry capture
+    //        →  Phase Vocoder (pitch shift channel 0 → harmonyBuffer)
+    //        →  copy mono harmony to all channels
+    //        →  copy harmony into main buffer (wet path)
+    //        →  HarmonyGain (HARMONY_LEVEL)
+    //        →  DryWetMixer blend (MIX)
+    // =================================================================
+
+    juce::dsp::AudioBlock<float> block (buffer);
+
+    // Step 4a — capture the dry signal before modifying the buffer.
     dryWetMixer.setWetMixProportion (mixParam->get());
-
-    // Snapshot dry signal
     dryWetMixer.pushDrySamples (block);
 
-    // Apply HARMONY_LEVEL to the wet (currently pass-through) signal
-    harmonyGain.setGainLinear (harmonyLevelParam->get());
-    harmonyGain.process (context);
+    // Step 4b — drive Phase Vocoder with the current pitch-shift ratio.
+    //           When the signal is unvoiced we pass ratio=1.0 (unison),
+    //           leaving the harmony voice tonally neutral until pitch
+    //           re-locks.  currentPitchRatio holds the last voiced value
+    //           so the transition back to pitch is smooth.
+    pitchVocoder.setPitchRatio (pitch.isVoiced ? currentPitchRatio : 1.0f);
 
-    // Blend dry and wet
-    dryWetMixer.mixWetSamples (block);
+    // Step 4c — pitch-shift channel 0 into harmonyBuffer (mono).
+    //           avoidReallocating=true: safe in real-time context; size was
+    //           pre-allocated in prepareToPlay() and should always match.
+    harmonyBuffer.setSize (buffer.getNumChannels(),
+                           buffer.getNumSamples(),
+                           /*keepContent*/   false,
+                           /*clearExtra*/    false,
+                           /*avoidRealloc*/  true);
+
+    pitchVocoder.process (buffer.getReadPointer (0),
+                          harmonyBuffer.getWritePointer (0),
+                          buffer.getNumSamples());
+
+    // Step 4d — copy mono harmony to all output channels.
+    for (int ch = 1; ch < buffer.getNumChannels(); ++ch)
+        harmonyBuffer.copyFrom (ch, 0,
+                                harmonyBuffer, 0, 0,
+                                buffer.getNumSamples());
+
+    // Step 4e — replace main buffer content with the harmony signal (wet path).
+    for (int ch = 0; ch < buffer.getNumChannels(); ++ch)
+        buffer.copyFrom (ch, 0,
+                         harmonyBuffer, ch, 0,
+                         buffer.getNumSamples());
+
+    // Step 4f — apply HARMONY_LEVEL gain to the wet signal.
+    juce::dsp::AudioBlock<float>             wetBlock   (buffer);
+    juce::dsp::ProcessContextReplacing<float> wetContext (wetBlock);
+    harmonyGain.setGainLinear (harmonyLevelParam->get());
+    harmonyGain.process (wetContext);
+
+    // Step 4g — blend dry + wet according to MIX parameter.
+    dryWetMixer.mixWetSamples (wetBlock);
 }
 
 // =============================================================================

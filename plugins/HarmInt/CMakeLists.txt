@@ -24,6 +24,7 @@ target_sources(HarmInt
         Source/PluginEditor.cpp
         Source/YinPitchDetector.cpp
         Source/ScaleIntervalEngine.cpp
+        Source/PhaseVocoder.cpp
 )
 
 target_include_directories(HarmInt

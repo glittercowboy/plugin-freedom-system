@@ -4,6 +4,7 @@
 
 #include "YinPitchDetector.h"
 #include "ScaleIntervalEngine.h"
+#include "PhaseVocoder.h"
 
 class HarmIntAudioProcessor final : public juce::AudioProcessor
 {
@@ -81,6 +82,9 @@ private:
     // Phase 3.3 reads this to drive the Phase Vocoder.
     // When YIN is unvoiced the last valid ratio is held (avoids transient gaps).
     float currentPitchRatio { 1.0f };
+
+    // Stage 2 (Phase 3.3): Phase Vocoder pitch shifter
+    PhaseVocoder pitchVocoder;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (HarmIntAudioProcessor)
 };
