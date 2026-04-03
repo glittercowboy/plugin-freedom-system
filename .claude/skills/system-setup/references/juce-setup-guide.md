@@ -122,7 +122,7 @@ The system-setup skill checks these locations in order:
    - No sudo required for updates
    - Most common location
 
-2. **`/Applications/JUCE`** (macOS only)
+2. **`{{JUCE_DIR}}`** (macOS default)
    - System-wide installation
    - Requires sudo for updates
    - Alternative for shared systems
@@ -437,8 +437,8 @@ mv ~/juce-8.0.3-* ~/JUCE
 - **Xcode CLI Tools required** - JUCE uses Apple's compiler toolchain
 - **Recommended location:** `~/JUCE`
 - **Audio plugins require code signing** for distribution (not development)
-- **VST3 plugins install to:** `~/Library/Audio/Plug-Ins/VST3/`
-- **AU plugins install to:** `~/Library/Audio/Plug-Ins/Components/`
+- **VST3 plugins install to:** `{{VST3_USER_PATH}}/`
+- **AU plugins install to:** `{{AU_USER_PATH}}/`
 
 ### Linux
 

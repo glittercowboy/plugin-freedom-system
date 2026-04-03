@@ -14,6 +14,8 @@ severity: critical
 tags: [code-signing, plugin-cache, vst3, audio-unit, macos, ableton, system-cache]
 ---
 
+<!-- Path tokens: {{JUCE_DIR}}=JUCE root, {{VST3_USER_PATH}}=per-user VST3, {{AU_USER_PATH}}=per-user AU, {{VST3_SYSTEM_PATH}}=system VST3, {{PLUGINVAL_PATH}}=pluginval binary (injected by installer in Phase 5) -->
+
 # VST3 Invalid Signature and Plugin Cache Issues After Rebuild
 
 ## Problem
@@ -57,7 +59,7 @@ Checked build log - showed successful compilation and installation at 14:05:52.
 
 ### Attempt 2: Check Binary Timestamps ❌
 ```bash
-stat -f "%Sm" ~/Library/Audio/Plug-Ins/VST3/FlutterVerb.vst3/Contents/MacOS/FlutterVerb
+stat -f "%Sm" {{VST3_USER_PATH}}/FlutterVerb.vst3/Contents/MacOS/FlutterVerb
 # Output: 2025-11-11 14:05:52
 ```
 
@@ -87,7 +89,7 @@ tail -50 ~/Library/Preferences/Ableton/Live\ 12.2.6/PluginScanner.txt
 md5 build/plugins/FlutterVerb/FlutterVerb_artefacts/Release/AU/FlutterVerb.component/Contents/MacOS/FlutterVerb
 # d12cefa58bdd11ef4ba0563af88a3bea
 
-md5 ~/Library/Audio/Plug-Ins/Components/FlutterVerb.component/Contents/MacOS/FlutterVerb
+md5 {{AU_USER_PATH}}/FlutterVerb.component/Contents/MacOS/FlutterVerb
 # 4b8896984ed342ba4716dedc891f44df  (DIFFERENT!)
 ```
 
@@ -112,7 +114,7 @@ The "replacement" failed, leaving an invalid signature that macOS rejected. Able
 
 Initial fix attempt used:
 ```bash
-codesign --force --deep --sign - ~/Library/Audio/Plug-Ins/Components/FlutterVerb.component
+codesign --force --deep --sign - {{AU_USER_PATH}}/FlutterVerb.component
 ```
 
 The `--deep` flag **modifies the binary** by embedding signatures in nested frameworks, changing the hash. This corrupted the binary, making it different from the build artifact with the new code.
@@ -131,27 +133,27 @@ Even after fixing Issues 1 and 2, multiple cache layers prevented the new binary
 
 ```bash
 # Remove corrupted installed plugins
-rm -rf ~/Library/Audio/Plug-Ins/Components/FlutterVerb.component
-rm -rf ~/Library/Audio/Plug-Ins/VST3/FlutterVerb.vst3
+rm -rf {{AU_USER_PATH}}/FlutterVerb.component
+rm -rf {{VST3_USER_PATH}}/FlutterVerb.vst3
 
 # Copy fresh from build (no corruption)
 cp -R build/plugins/FlutterVerb/FlutterVerb_artefacts/Release/AU/FlutterVerb.component \
-      ~/Library/Audio/Plug-Ins/Components/
+      {{AU_USER_PATH}}/
 
 cp -R build/plugins/FlutterVerb/FlutterVerb_artefacts/Release/VST3/FlutterVerb.vst3 \
-      ~/Library/Audio/Plug-Ins/VST3/
+      {{VST3_USER_PATH}}/
 ```
 
 ### Step 2: Sign Properly (Without --deep)
 
 ```bash
 # Sign WITHOUT --deep flag (doesn't corrupt binary)
-codesign --force --sign - ~/Library/Audio/Plug-Ins/VST3/FlutterVerb.vst3
-codesign --force --sign - ~/Library/Audio/Plug-Ins/Components/FlutterVerb.component
+codesign --force --sign - {{VST3_USER_PATH}}/FlutterVerb.vst3
+codesign --force --sign - {{AU_USER_PATH}}/FlutterVerb.component
 
 # Verify signatures are valid
-codesign --verify --deep --strict ~/Library/Audio/Plug-Ins/VST3/FlutterVerb.vst3
-codesign --verify --deep --strict ~/Library/Audio/Plug-Ins/Components/FlutterVerb.component
+codesign --verify --deep --strict {{VST3_USER_PATH}}/FlutterVerb.vst3
+codesign --verify --deep --strict {{AU_USER_PATH}}/FlutterVerb.component
 ```
 
 **Critical**: Do NOT use `--deep` flag when re-signing - it modifies nested bundle contents and corrupts the binary.
@@ -262,7 +264,7 @@ echo "✓ Caches cleared. Restart your DAW."
 BUILD_HASH=$(md5 -q build/.../FlutterVerb)
 
 # After installation
-INSTALL_HASH=$(md5 -q ~/Library/Audio/Plug-Ins/.../FlutterVerb)
+INSTALL_HASH=$(md5 -q {{PLUGINS_USER_BASE}}/.../FlutterVerb)
 
 if [ "$BUILD_HASH" != "$INSTALL_HASH" ]; then
     echo "⚠️  Binary hash mismatch - installation may have corrupted plugin"

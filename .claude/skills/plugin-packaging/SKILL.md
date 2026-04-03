@@ -33,8 +33,8 @@ Plugin Packaging Progress:
 
 Check plugin is ready for packaging:
 - Read PLUGINS.md, verify status is 📦 Installed
-- Verify VST3 exists: `~/Library/Audio/Plug-Ins/VST3/[ProductName].vst3`
-- Verify AU exists: `~/Library/Audio/Plug-Ins/Components/[ProductName].component`
+- Verify VST3 exists: `{{VST3_USER_PATH}}/[ProductName].vst3`
+- Verify AU exists: `{{AU_USER_PATH}}/[ProductName].component`
 
 **Blocking:** If not installed, guide user to run `/install-plugin [PluginName]` first.
 
@@ -140,8 +140,8 @@ Send both files to your friend.
 **Reads:**
 - `PLUGINS.md` → Plugin metadata
 - `plugins/[PluginName]/CMakeLists.txt` → PRODUCT_NAME extraction
-- `~/Library/Audio/Plug-Ins/VST3/[Product].vst3` → Source binary
-- `~/Library/Audio/Plug-Ins/Components/[Product].component` → Source binary
+- `{{VST3_USER_PATH}}/[Product].vst3` → Source binary
+- `{{AU_USER_PATH}}/[Product].component` → Source binary
 
 **Creates:**
 - `plugins/[PluginName]/dist/[PluginName]-by-TACHES.pkg` → Branded installer

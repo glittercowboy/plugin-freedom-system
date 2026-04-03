@@ -40,7 +40,7 @@ Phase 5 Progress:
 
 ## Step 1: Read Template
 
-Read template: /Users/lexchristopherson/Developer/plugin-freedom-system/.claude/skills/ui-template-library/assets/aesthetic-template.md
+Read template: {{USER_HOME}}/Developer/plugin-freedom-system/.claude/skills/ui-template-library/assets/aesthetic-template.md
 
 ---
 

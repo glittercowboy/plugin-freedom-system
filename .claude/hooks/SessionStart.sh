@@ -121,8 +121,8 @@ fi
 
 # CRITICAL: JUCE (required for plugin builds)
 JUCE_FOUND=0
-if [ -d "/Applications/JUCE" ]; then
-  echo "✓ JUCE found at /Applications/JUCE"
+if [ -d "{{JUCE_DIR}}" ]; then
+  echo "✓ JUCE found at {{JUCE_DIR}}"
   JUCE_FOUND=1
 elif [ -d "$HOME/JUCE" ]; then
   echo "✓ JUCE found at $HOME/JUCE"

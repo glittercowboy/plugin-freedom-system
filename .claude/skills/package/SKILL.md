@@ -11,7 +11,7 @@ argument-hint: <PluginName>
     Plugin status MUST be 📦 Installed (binaries in system folders)
   </check>
   <check target="system-folders" condition="binaries_exist" required="true">
-    VST3 and AU MUST exist in ~/Library/Audio/Plug-Ins/
+    VST3 and AU MUST exist in {{PLUGINS_USER_BASE}}/
   </check>
   <on_failure action="block">
     IF plugin not installed:
@@ -37,10 +37,10 @@ argument-hint: <PluginName>
   <reads target="plugins/{{PLUGIN_NAME}}/CMakeLists.txt">
     PRODUCT_NAME extraction
   </reads>
-  <reads target="~/Library/Audio/Plug-Ins/VST3/">
+  <reads target="{{VST3_USER_PATH}}/">
     Source VST3 binary for packaging
   </reads>
-  <reads target="~/Library/Audio/Plug-Ins/Components/">
+  <reads target="{{AU_USER_PATH}}/">
     Source AU binary for packaging
   </reads>
   <writes target="plugins/{{PLUGIN_NAME}}/dist/">

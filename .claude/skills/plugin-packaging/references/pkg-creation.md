@@ -37,13 +37,13 @@ Check: plugins/$PLUGIN_NAME/CMakeLists.txt
 ```bash
 # Check VST3
 if [ ! -d "$HOME/Library/Audio/Plug-Ins/VST3/${PRODUCT_NAME}.vst3" ]; then
-    echo "Error: VST3 not found at ~/Library/Audio/Plug-Ins/VST3/${PRODUCT_NAME}.vst3"
+    echo "Error: VST3 not found at {{VST3_USER_PATH}}/${PRODUCT_NAME}.vst3"
     exit 1
 fi
 
 # Check AU
 if [ ! -d "$HOME/Library/Audio/Plug-Ins/Components/${PRODUCT_NAME}.component" ]; then
-    echo "Error: AU not found at ~/Library/Audio/Plug-Ins/Components/${PRODUCT_NAME}.component"
+    echo "Error: AU not found at {{AU_USER_PATH}}/${PRODUCT_NAME}.component"
     exit 1
 fi
 ```
@@ -321,8 +321,8 @@ INSTALLATION:
 1. Double-click "${PLUGIN_NAME}-by-TACHES.pkg"
 2. Follow the installation prompts
 3. The installer will copy ${PLUGIN_NAME} to your system folders:
-   - VST3: ~/Library/Audio/Plug-Ins/VST3/${PRODUCT_NAME}.vst3
-   - AU: ~/Library/Audio/Plug-Ins/Components/${PRODUCT_NAME}.component
+   - VST3: {{VST3_USER_PATH}}/${PRODUCT_NAME}.vst3
+   - AU: {{AU_USER_PATH}}/${PRODUCT_NAME}.component
 
 FIRST USE (IMPORTANT):
 macOS will show a security warning because this plugin is not signed.
@@ -343,8 +343,8 @@ PLUGIN INFO:
 
 UNINSTALLATION:
 To remove ${PLUGIN_NAME}:
-1. Delete ~/Library/Audio/Plug-Ins/VST3/${PRODUCT_NAME}.vst3
-2. Delete ~/Library/Audio/Plug-Ins/Components/${PRODUCT_NAME}.component
+1. Delete {{VST3_USER_PATH}}/${PRODUCT_NAME}.vst3
+2. Delete {{AU_USER_PATH}}/${PRODUCT_NAME}.component
 3. Restart your DAW
 
 COMPATIBILITY:

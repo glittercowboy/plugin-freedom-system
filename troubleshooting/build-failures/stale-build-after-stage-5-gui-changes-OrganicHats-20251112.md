@@ -13,6 +13,8 @@ severity: moderate
 tags: [build, stage-6, validator, webview, installation, workflow]
 ---
 
+<!-- Path tokens: {{JUCE_DIR}}=JUCE root, {{VST3_USER_PATH}}=per-user VST3, {{AU_USER_PATH}}=per-user AU, {{VST3_SYSTEM_PATH}}=system VST3, {{PLUGINVAL_PATH}}=pluginval binary (injected by installer in Phase 5), {{PLUGINS_USER_BASE}}=user Audio Plug-Ins parent folder -->
+
 # Troubleshooting: Stale Build Installed After Stage 5 GUI Changes
 
 ## Problem
@@ -58,9 +60,9 @@ rm -rf "$HOME/Library/Audio/Plug-Ins/Components/OrganicHats.component"
 
 # 4. Install fresh builds
 cp -R "build/plugins/OrganicHats/OrganicHats_artefacts/Release/VST3/OrganicHats.vst3" \
-    ~/Library/Audio/Plug-Ins/VST3/
+    {{VST3_USER_PATH}}/
 cp -R "build/plugins/OrganicHats/OrganicHats_artefacts/Release/AU/OrganicHats.component" \
-    ~/Library/Audio/Plug-Ins/Components/
+    {{AU_USER_PATH}}/
 
 # 5. Set permissions and clear caches
 chmod -R 755 "$HOME/Library/Audio/Plug-Ins/VST3/OrganicHats.vst3"
@@ -74,7 +76,7 @@ killall -9 AudioComponentRegistrar 2>/dev/null
 ```bash
 # Check installed binary timestamp is AFTER Stage 5 changes
 stat -f "%Sm" -t "%Y-%m-%d %H:%M:%S" \
-  ~/Library/Audio/Plug-Ins/VST3/OrganicHats.vst3/Contents/MacOS/OrganicHats
+  {{VST3_USER_PATH}}/OrganicHats.vst3/Contents/MacOS/OrganicHats
 
 # Should show recent time (e.g., 13:07:27), not old time (12:40:xx)
 ```
@@ -148,7 +150,7 @@ Verify installed binary timestamp is newer than source file timestamps:
 LATEST_SOURCE=$(find plugins/${PLUGIN_NAME}/Source -type f -exec stat -f "%m" {} \; | sort -n | tail -1)
 
 # Get installed binary modification time
-INSTALLED_TIME=$(stat -f "%m" ~/Library/Audio/Plug-Ins/VST3/${PLUGIN_NAME}.vst3/Contents/MacOS/${PLUGIN_NAME})
+INSTALLED_TIME=$(stat -f "%m" {{VST3_USER_PATH}}/${PLUGIN_NAME}.vst3/Contents/MacOS/${PLUGIN_NAME})
 
 # Warn if binary is older than source
 if [ $INSTALLED_TIME -lt $LATEST_SOURCE ]; then

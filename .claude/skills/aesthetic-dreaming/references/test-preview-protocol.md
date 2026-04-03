@@ -10,7 +10,7 @@ Test previews are standalone HTML mockups that demonstrate how the aesthetic wou
 
 **Spec location:**
 ```bash
-/Users/lexchristopherson/Developer/plugin-freedom-system/.claude/skills/aesthetic-dreaming/assets/test-plugin-specs.json
+{{USER_HOME}}/Developer/plugin-freedom-system/.claude/skills/aesthetic-dreaming/assets/test-plugin-specs.json
 ```
 
 **Read spec for selected plugin type:**

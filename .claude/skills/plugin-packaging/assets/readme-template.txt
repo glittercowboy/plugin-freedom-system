@@ -16,8 +16,8 @@ PARAMETERS
 INSTALLATION LOCATION
 
 After installation, {{PLUGIN_NAME}} will be available in:
-• ~/Library/Audio/Plug-Ins/VST3/{{PRODUCT_NAME}}.vst3
-• ~/Library/Audio/Plug-Ins/Components/{{PRODUCT_NAME}}.component
+• {{VST3_USER_PATH}}/{{PRODUCT_NAME}}.vst3
+• {{AU_USER_PATH}}/{{PRODUCT_NAME}}.component
 
 FIRST USE - IMPORTANT
 

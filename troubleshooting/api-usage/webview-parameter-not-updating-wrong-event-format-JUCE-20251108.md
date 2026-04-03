@@ -15,6 +15,8 @@ severity: critical
 tags: [webview, webbrowser, parameter, javascript, websliderrelay, event-format, juce8]
 ---
 
+<!-- Path tokens: {{JUCE_DIR}}=JUCE root, {{VST3_USER_PATH}}=per-user VST3, {{AU_USER_PATH}}=per-user AU, {{VST3_SYSTEM_PATH}}=system VST3, {{PLUGINVAL_PATH}}=pluginval binary (injected by installer in Phase 5) -->
+
 # Troubleshooting: WebView HTML Slider Not Updating JUCE Parameter
 
 ## Problem
@@ -145,7 +147,7 @@ JUCE's `WebSliderRelay` listens for events with a specific format:
    }
    ```
 
-3. **Event constants:** Defined in `/Applications/JUCE/modules/juce_gui_extra/native/javascript/index.js`:
+3. **Event constants:** Defined in `{{JUCE_DIR}}/modules/juce_gui_extra/native/javascript/index.js`:
    ```javascript
    const BasicControl_valueChangedEventId = "valueChanged";
    ```
@@ -228,4 +230,4 @@ The `getSliderState()` API from JUCE's JavaScript module:
 - See also: [webview-knobs-frozen-multiple-causes-TapeAge-20251111.md](../gui-issues/webview-knobs-frozen-multiple-causes-TapeAge-20251111.md) - Different WebView parameter freeze (root cause: missing nullptr in WebSliderParameterAttachment + missing check_native_interop.js + duplicate PLUGIN_CODE)
 - See also: webbrowser-local-html-url-cant-be-shown.md - Resource provider pattern required for HTML loading
 - JUCE 8 WebView blog: https://juce.com/blog/juce-8-feature-overview-webview-uis/
-- Official example: `/Applications/JUCE/examples/Plugins/WebViewPluginDemo.h`
+- Official example: `{{JUCE_DIR}}/examples/Plugins/WebViewPluginDemo.h`

@@ -55,16 +55,16 @@ Install plugins to macOS system folders:
 
 ```bash
 # VST3
-cp -R "$VST3_PATH" ~/Library/Audio/Plug-Ins/VST3/
+cp -R "$VST3_PATH" {{VST3_USER_PATH}}/
 
 # AU
-cp -R "$AU_PATH" ~/Library/Audio/Plug-Ins/Components/
+cp -R "$AU_PATH" {{AU_USER_PATH}}/
 ```
 
 **File structure after copy:**
 
 ```
-~/Library/Audio/Plug-Ins/
+{{PLUGINS_USER_BASE}}/
 ├── VST3/
 │   └── [Product Name].vst3/
 │       └── Contents/MacOS/[Product Name]
@@ -117,8 +117,8 @@ ls -lh "$HOME/Library/Audio/Plug-Ins/Components/${PRODUCT_NAME}.component"
 ✓ [PluginName] installed successfully
 
 Installed formats:
-- VST3: ~/Library/Audio/Plug-Ins/VST3/[ProductName].vst3 (2.4 MB)
-- AU: ~/Library/Audio/Plug-Ins/Components/[ProductName].component (2.4 MB)
+- VST3: {{VST3_USER_PATH}}/[ProductName].vst3 (2.4 MB)
+- AU: {{AU_USER_PATH}}/[ProductName].component (2.4 MB)
 
 Permissions: 755 (correct)
 Timestamps: [Recent]
@@ -173,8 +173,8 @@ if [ ! -f "$NOTES_FILE" ]; then
 ## Additional Notes
 
 **Installation Locations:**
-- VST3: \`~/Library/Audio/Plug-Ins/VST3/${PRODUCT_NAME}.vst3\`
-- AU: \`~/Library/Audio/Plug-Ins/Components/${PRODUCT_NAME}.component\`
+- VST3: \`{{VST3_USER_PATH}}/${PRODUCT_NAME}.vst3\`
+- AU: \`{{AU_USER_PATH}}/${PRODUCT_NAME}.component\`
 
 **Formats:** VST3, AU, Standalone
 EOF
@@ -192,8 +192,8 @@ else
     cat >> "$NOTES_FILE" <<EOF
 
 **Installation Locations:**
-- VST3: \`~/Library/Audio/Plug-Ins/VST3/${PRODUCT_NAME}.vst3\`
-- AU: \`~/Library/Audio/Plug-Ins/Components/${PRODUCT_NAME}.component\`
+- VST3: \`{{VST3_USER_PATH}}/${PRODUCT_NAME}.vst3\`
+- AU: \`{{AU_USER_PATH}}/${PRODUCT_NAME}.component\`
 EOF
   fi
 fi
