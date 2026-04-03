@@ -19,7 +19,7 @@
 
 - All plugin builds managed by `build-automation` skill
 - Build logs: `logs\[PluginName]\build_TIMESTAMP.log` (Windows) / `logs/[PluginName]/build_TIMESTAMP.log` (macOS)
-- Installed plugins (Windows): `%LOCALAPPDATA%\Programs\Common\VST3\`
+- Installed plugins (Windows): `%ProgramFiles%\Common Files\VST3\`
 - Installed plugins (macOS): `~/Library/Audio/Plug-Ins/VST3/` and `~/Library/Audio/Plug-Ins/Components/`
 
 ## Workspace Manifest Model
@@ -76,6 +76,7 @@ cmake --preset macos-standalone     # macOS Xcode
 | PadForge | 💡 Ideated | - | Synth (Instrument) | 2025-11-14 |
 | AngelGrain | 📦 Installed | 1.0.0 | Audio Effect (Granular Delay) | 2025-11-19 |
 
+| HarmInt | 🚧 Stage 0 | - | Audio Effect (Guitar Harmonizer) | 2026-04-03 |
 **For detailed plugin information (lifecycle timeline, known issues, parameters, etc.), see:**
 `plugins/[PluginName]/NOTES.md`
 
@@ -111,3 +112,4 @@ Create corresponding `plugins/[PluginName]/NOTES.md` with full details:
 
 [Any other relevant information - description, parameters, DSP, GUI, validation, formats, installation locations, use cases, etc.]
 ```
+
