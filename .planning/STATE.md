@@ -5,9 +5,9 @@ milestone_name: milestone
 status: in_progress
 last_updated: "2026-04-03T02:30:00.0000000-03:00"
 progress:
-  total_phases: 6
-  completed_phases: 4
-  total_plans: 18
+  total_phases: 9
+  completed_phases: 3
+  total_plans: 25
   completed_plans: 13
 ---
 
@@ -18,15 +18,18 @@ progress:
 - [x] Fase 2: Porting de Scripts (Bash -> PowerShell)
 - [x] Fase 3: Adaptación de Agentes (Prompts & Lógica)
 - [ ] Fase 3.1: Soporte Multi-Agente (Codex, Copilot, Gemini)
-- [x] Fase 4: Validación & Testing en Windows
-- [x] Fase 5: Crear instalador
+- [ ] Fase 4: Validación & Testing en Windows
+- [ ] Fase 5: Crear instalador
+- [ ] Fase 6: Reconciliar estado y verificación
+- [ ] Fase 7: Portabilidad real del workspace autónomo
+- [ ] Fase 8: Evidencia real de validación cruzada
 
 ## Estado Actual
-- **Fase:** 04-estabilizacion
-- **Plan actual:** 04-02 (awaiting human DAW checkpoint)
-- **Planes completados en la fase:** 3 de 4 (04-01, 04-03, 04-04 complete; 04-02 awaiting human verification)
-- **Último cambio:** Phase 04 completed — CMakePresets + GainKnob WebView2 opt-in + path tokenization + macOS static audit. 04-02 validation script created, awaiting user to run it and confirm DAW loads GainKnob.
-- **Acción sugerida:** Run `pwsh -File .\scripts\validate-gainknob-windows.ps1` then confirm GainKnob loads in your DAW.
+- **Fase:** 06-reconciliar-estado-y-verificacion
+- **Plan actual:** Phase planning pending
+- **Planes completados en la fase:** 0 de 2
+- **Último cambio:** Milestone audit for `v1.0` identified verification debt, workspace portability gaps, and missing runtime evidence; roadmap extended with phases 06-08 to close them.
+- **Acción sugerida:** Run `$gsd-plan-phase 06`.
 
 ## Progress
 - Phase 01-cimientos(infraestructura): 1/1 plans complete
@@ -40,14 +43,19 @@ progress:
   - Plan 03-02: complete
 - Phase 03.1-multi-agent-symlinks: 1/2 plans complete
   - Plan 03.1-01: complete
-- Phase 04-estabilizacion: 4/4 plans complete
+- Phase 04-estabilizacion: 4/4 plans drafted, phase unverified
   - Plan 04-01: complete
   - Plan 04-02: complete (script created; human DAW checkpoint pending)
   - Plan 04-03: complete
   - Plan 04-04: complete
-- Phase 05-crear-instalador: 2/2 plans complete
+- Phase 05-crear-instalador: 4/4 plans drafted, phase partially verified
   - Plan 05-01: complete
   - Plan 05-02: complete
+  - Plan 05-03: complete
+  - Plan 05-04: complete (real-host evidence incomplete)
+- Phase 06-reconciliar-estado-y-verificacion: 0/2 plans complete
+- Phase 07-portabilidad-real-del-workspace-autonomo: 0/2 plans complete
+- Phase 08-evidencia-real-de-validacion-cruzada: 0/3 plans complete
 
 ## Performance Metrics
 - Last run: 2026-04-03
@@ -56,8 +64,8 @@ progress:
 - Files: 35
 
 ## Session
-- Stopped at: Phase 04 complete (04-02 human checkpoint pending)
-- Resume file: .planning/phases/04-estabilizacion/04-02-PLAN.md
+- Stopped at: Phase 6 context gathered
+- Resume file: .planning/phases/06-reconciliar-estado-y-verificacion/06-CONTEXT.md
 
 ## Accumulated Context
 
@@ -88,6 +96,7 @@ progress:
 - `scripts/install.ps1` is now the cross-platform bootstrapper entrypoint for phase 05; it prompts for plugin metadata, validates/provisions Git, CMake, toolchain, and JUCE, and asks before continuing after failed dependency steps.
 - JUCE provisioning is pinned to `8.0.12` at the default platform path (`C:\SDKs\JUCE` on Windows, `/Applications/JUCE` on macOS) and only requests elevation for protected locations.
 - New plugin registration remains convention-based: the installer scaffolds `plugins/<PluginName>/CMakeLists.txt` and relies on the root `plugins/*/CMakeLists.txt` auto-discovery instead of mutating root `CMakeLists.txt`.
+- The installer now also injects `.claude/`, `.gemini/`, and `PLUGINS.md` into `plugins/<PluginName>/` so each generated plugin directory can be opened as an autonomous agent workspace.
 - `CMakePresets.json` now defines `windows-vs2022`, `windows-ninja-multi`, and `macos-default` (Xcode); Windows presets have hostSystemName condition guards.
 - GainKnob WebView2 opt-in: NEEDS_WEBVIEW2 TRUE added; #if JUCE_WINDOWS guards isolate WebView2 backend from macOS code path.
 - Windows VST3 default install path moved to $ENV{LOCALAPPDATA}/Programs/Common/VST3 (no UAC required).
