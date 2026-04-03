@@ -69,11 +69,29 @@ Plans:
 **Depends on:** Phase 3.1
 **Plans:** 0 plans
 
-Plans:
-- [ ] Pending research and planning
+**Plans:** 4 plans
 
-**Status:** Not started (2026-04-02)
+Plans:
+- [ ] 04-01-PLAN.md — GainKnob Windows build preparation: CMakePresets.json + WebView2 opt-in + per-user VST3 default
+- [ ] 04-02-PLAN.md — Windows end-to-end validation: cmake configure → build → install → pluginval checkpoint
+- [ ] 04-03-PLAN.md — Hardcoded path tokenization in troubleshooting/ and .claude/ files
+- [ ] 04-04-PLAN.md — macOS non-regression static audit + regression checklist
+
+**Status:** Planned (2026-04-03)
 
 ## Fase 5: Entrega
 - [ ] **Tarea 5.1:** Actualizar `README.md` con sección Windows.
 - [ ] **Tarea 5.2:** Generar reporte final de cambios para el dueño del repo.
+
+### Phase 5: crear instalador
+
+**Goal:** Ship a cross-platform PowerShell bootstrapper (`scripts/install.ps1`) that validates or installs JUCE/CMake/Git/toolchain prerequisites, runs multi-agent sharing, scaffolds a new JUCE plugin under `plugins/<Name>/`, and finishes with a preset-based CMake configure pass.
+**Requirements**: PH5-BOOTSTRAP, PH5-SHARING, PH5-SCAFFOLD, PH5-README, PH5-REPORT
+**Depends on:** Phase 4
+**Plans:** 2 plans
+
+Plans:
+- [x] 05-01-PLAN.md — Bootstrapper runtime, plugin scaffold, and preset validation
+- [ ] 05-02-PLAN.md — README Quick Start, macOS prerequisite note, and delivery report
+
+**Status:** In progress (1/2 plans complete, 2026-04-03)
