@@ -32,7 +32,7 @@ function Write-WindowsLog {
     $line = '{0} [{1}] {2}' -f ([DateTimeOffset]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ')), $Level, $Message
 
     if ($LogFile) {
-        Add-Content -LiteralPath $LogFile -Value $line -Encoding utf8NoBOM
+        Add-Content -LiteralPath $LogFile -Value $line -Encoding UTF8
     }
 
     $line
@@ -158,7 +158,8 @@ function Initialize-ExecutionState {
         "Build started at $([DateTimeOffset]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ'))"
         "Plugin: $($script:State.PluginName)"
         "Flags: DRY_RUN=$($script:State.DryRun) NO_INSTALL=$($script:State.NoInstall) VERBOSE=$($script:State.Verbose) RECONFIGURE=$($script:State.Reconfigure)"
-        "Vst3InstallDir: $($script:State.Vst3InstallDir ?? '<default>')"
+        $val = if ($script:State.Vst3InstallDir) { $script:State.Vst3InstallDir } else { '<default>' }
+        "Vst3InstallDir: $val"
         '---'
     ) | Set-Content -LiteralPath $logFile -Encoding utf8
 
@@ -290,7 +291,7 @@ function Invoke-CMakeConfigure {
         '-A', 'x64'
     )
 
-    Write-WindowsLog -Level INFO -Message "Configuring CMake with $($script:State.CMakeGenerator)" -LogFile $script:State.LogFile | Out-Null
+    Write-WindowsLog -Level INFO -Message "Configuring CMake with $($script:State.CMakeGenerator) (DryRun=$($script:State.DryRun))" -LogFile $script:State.LogFile | Out-Null
     Invoke-Native -Exe 'cmake' -Args $args -LogFile $script:State.LogFile -DryRun:$script:State.DryRun | Out-Null
 }
 

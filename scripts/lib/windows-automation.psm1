@@ -49,9 +49,9 @@ function Get-SystemConfig {
         return @{}
     }
 
-    $config = $raw | ConvertFrom-Json -AsHashtable
+    $config = $raw | ConvertFrom-Json
     if ($null -eq $config) {
-        return @{}
+        return [pscustomobject]@{}
     }
 
     $config
