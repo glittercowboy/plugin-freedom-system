@@ -3,8 +3,8 @@
 .SYNOPSIS
   Shares .claude/ skills with Codex, Copilot, and Gemini CLI.
   Idempotent: safe to run multiple times. Detects installed tools dynamically.
-  Creates NTFS Junctions (no admin needed) for Codex, updates config for Copilot,
-  probes Gemini CLI location and creates a placeholder if found.
+  Preserves the Windows Junction-based sharing flow and exits cleanly on macOS
+  with an explicit limitation notice.
 
 .PARAMETER ProjectRoot
   Root of this project. Defaults to parent of scripts/ directory.
@@ -17,12 +17,19 @@
 #>
 param(
     [string]$ProjectRoot = (Resolve-Path "$PSScriptRoot\..").Path,
-    [string]$UserHome    = $env:USERPROFILE,
+    [string]$UserHome    = $(if ($env:USERPROFILE) { $env:USERPROFILE } else { $HOME }),
     [switch]$DryRun
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Continue'
+
+if (-not ($IsWindows -or $IsMacOS)) {
+    throw 'setup-sharing.ps1 currently supports Windows and MacOS only.'
+}
+
+$script:IsWindowsHost = $IsWindows
+$script:IsMacHost = $IsMacOS
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Helper: create an NTFS junction unless DryRun
@@ -82,10 +89,25 @@ if (Test-Path $converterScript) {
     Write-Warning "Convert-CommandsToSkills.ps1 not found — commands will not be available as skills"
 }
 
+if ($script:IsMacHost) {
+    Write-Host "`n=== Platform note ===" -ForegroundColor Cyan
+    Write-Warning "[MacOS] setup-sharing.ps1 does not attempt Windows Junction creation, Copilot config rewrites, or Gemini probing on macOS."
+    Write-Host "[MacOS] The current sharing automation depends on Windows-specific Junction semantics and Windows config paths." -ForegroundColor Yellow
+    Write-Host "[MacOS] Installer flow will continue without cross-tool sharing automation on this host." -ForegroundColor Yellow
+    if ($DryRun) {
+        Write-Host "[DryRun]  MacOS branch would stop here after printing the limitation notice."
+    }
+
+    Write-Host "`n=== Setup complete ===" -ForegroundColor Green
+    if ($DryRun) { Write-Host "(DRY RUN — no changes written)" -ForegroundColor Yellow }
+    Write-Host "MacOS note: rerun this script on Windows if you need Codex Junctions, Copilot config updates, or Gemini probing."
+    return
+}
+
 # ─────────────────────────────────────────────────────────────────────────────
 # Step 1 — CODEX (NTFS Junctions per-skill)
 # ─────────────────────────────────────────────────────────────────────────────
-Write-Host "`n=== Step 1: Codex ===" -ForegroundColor Cyan
+Write-Host "`n=== Step 1: Codex (Windows Junctions) ===" -ForegroundColor Cyan
 try {
     $codexRoot    = Join-Path $UserHome ".codex"
     $codexSkills  = Join-Path $codexRoot "skills"
