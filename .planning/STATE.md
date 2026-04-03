@@ -3,12 +3,12 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: in_progress
-last_updated: "2026-04-03T15:14:33.7833878-03:00"
+last_updated: "2026-04-03T16:00:00.0000000-03:00"
 progress:
   total_phases: 9
-  completed_phases: 4
+  completed_phases: 5
   total_plans: 25
-  completed_plans: 22
+  completed_plans: 23
 ---
 
 # Estado del Proyecto: Soporte Windows
@@ -21,15 +21,15 @@ progress:
 - [ ] Fase 4: Validación & Testing en Windows
 - [ ] Fase 5: Crear instalador
 - [x] Fase 6: Reconciliar estado y verificación
-- [ ] Fase 7: Portabilidad real del workspace autónomo
+- [x] Fase 7: Portabilidad real del workspace autónomo
 - [ ] Fase 8: Evidencia real de validación cruzada
 
 ## Estado Actual
 - **Fase:** 07-portabilidad-real-del-workspace-autonomo
-- **Plan actual:** 07-02
-- **Planes completados en la fase:** 1 de 2
-- **Último cambio:** Completed Phase 07 plan 01 — removed stale macOS defaults from injected .claude/ setup chain; Windows-first guidance now in all setup files.
-- **Acción sugerida:** Execute plan 07-02.
+- **Plan actual:** 07-02 (COMPLETE — phase 07 complete)
+- **Planes completados en la fase:** 2 de 2
+- **Último cambio:** Completed Phase 07 plan 02 — explicit PLUGINS.md autonomy contract, isolated workspace build entrypoint (workspace-build/), verification checks 4+5 for autonomy artifacts.
+- **Acción sugerida:** Execute phase 08 (evidencia-real-de-validacion-cruzada).
 
 ## Progress
 - Phase 01-cimientos(infraestructura): 1/1 plans complete
@@ -57,19 +57,20 @@ progress:
 - Phase 06-reconciliar-estado-y-verificacion: 2/2 plans complete
   - Plan 06-01: complete
   - Plan 06-02: complete
-- Phase 07-portabilidad-real-del-workspace-autonomo: 1/2 plans complete
+- Phase 07-portabilidad-real-del-workspace-autonomo: 2/2 plans complete
   - Plan 07-01: complete
+  - Plan 07-02: complete
 - Phase 08-evidencia-real-de-validacion-cruzada: 0/3 plans complete
 
 ## Performance Metrics
 - Last run: 2026-04-03
-- Duration: 35 min
-- Tasks: 2
-- Files: 5
+- Duration: ~30 min
+- Tasks: 3
+- Files: 3
 
 ## Session
-- Stopped at: Completed Phase 07 plan 01 — platform-correct setup guidance
-- Resume file: .planning/phases/07-portabilidad-real-del-workspace-autonomo/07-01-SUMMARY.md
+- Stopped at: Completed Phase 07 plan 02 — autonomy contract for scaffolded plugin workspaces
+- Resume file: .planning/phases/07-portabilidad-real-del-workspace-autonomo/07-02-SUMMARY.md
 
 ## Accumulated Context
 
@@ -112,3 +113,5 @@ progress:
 - `README.md` Quick Start now points directly to `pwsh -File scripts/install.ps1`, summarizes the first-run wizard, and documents PowerShell 7 as a non-optional prerequisite on fresh macOS machines.
 - Phase 05 has an owner-facing delivery report at `.planning/phases/05-crear-instalador/05-REPORT.md` that distinguishes shipped installer behavior from the validation actually performed.
 - Phase 07-01: Injected `.claude/` setup chain is now platform-correct — `setup.md` and all system-setup skill files use Windows-first examples (`win32`, `C:\SDKs\JUCE`, PowerShell wrappers) and label macOS sections as macOS-specific. No stale `"platform": "darwin"` or `/Users/*/JUCE` defaults remain in the injected workspace.
+- Phase 07-02: PLUGINS.md is now generated (not hardlinked) in each plugin workspace with an explicit autonomy contract, sync instructions, and rename-aware refresh path. Each scaffolded workspace also gets `workspace-build/CMakeLists.txt` + `CMakePresets.json` for isolated configure/build outside the repo root. `verify-multi-agent-sharing.ps1` extended with Checks 4+5 covering autonomy artifacts.
+

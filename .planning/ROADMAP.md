@@ -120,9 +120,9 @@ Plans:
 
 Plans:
 - [x] 07-01-PLAN.md — Remove stale darwin and /Users examples from injected workspace guidance
-- [ ] 07-02-PLAN.md — Fix PLUGINS.md synchronization/link semantics and verify autonomous workspace behavior
+- [x] 07-02-PLAN.md — Fix PLUGINS.md synchronization/link semantics and verify autonomous workspace behavior
 
-**Status:** In progress (1/2 plans complete, 2026-04-03)
+**Status:** Complete (2/2 plans complete, 2026-04-03)
 
 ### Phase 8: evidencia real de validacion cruzada
 
