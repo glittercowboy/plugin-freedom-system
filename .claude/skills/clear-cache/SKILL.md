@@ -1,4 +1,5 @@
 ---
+name: clear-cache
 description: Clear validation cache for a plugin or entire system (project)
 ---
 

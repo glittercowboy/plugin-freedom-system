@@ -1,4 +1,5 @@
 ---
+name: add-critical-pattern
 description: Add current problem to Required Reading (juce8-critical-patterns.md)
 argument-hint: "[optional: pattern name]"
 ---
