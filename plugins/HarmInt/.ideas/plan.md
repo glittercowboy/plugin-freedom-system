@@ -105,13 +105,22 @@ bool HarmIntAudioProcessor::acceptsMidi() const override { return true; }   // �
 
 **Goal:** Implement the pitch detection and scale/interval math. Output correct pitch shift ratios. No audio pitch shifting yet — validate with debug output or parameter display.
 
+**Algorithm choice — YIN (validated by Meier et al. 2023):**
+Meier et al. ["Evaluating Real-Time Pitch Estimation Algorithms", 2023] evaluated YIN and SWIPE for real-time monophonic pitch estimation at 44100 Hz, 512-sample frames:
+- **YIN-On RPA = 0.926** (50-cent tolerance) — direct offline→online transfer with no accuracy penalty
+- **SWIPE-On-C RPA = 0.938** — marginally better but requires multiple STFTs per frame
+- Confidence threshold **0.10** validated for Voicing Recall = 0.979, VFA = 0.017
+- YIN chosen: simpler implementation, time-domain only, lower CPU, equivalent accuracy for guitar
+- **SWIPE-On-C documented as upgrade path** if pitch accuracy needs improvement (see Known Challenges)
+- **pYIN** [Mauch & Dixon, ICASSP 2014] noted as future v2 enhancement (probabilistic threshold distributions)
+
 **Components:**
 - `YinPitchDetector` class (custom implementation in `Source/YinPitchDetector.h/.cpp`):
   - Circular ring buffer (4096 float samples)
   - `process(const float* samples, int numSamples)` — push samples, run analysis at each hop
   - Returns `PitchResult { float frequency; int midiNote; bool isVoiced; }`
-  - Analysis window: 2048 samples, hop: 512 samples
-  - Confidence threshold: 0.10
+  - Analysis window: 2048 samples, hop: **512 samples** (44100 Hz industry standard per Meier 2023)
+  - Confidence threshold: **0.10** (paper-validated: best VR=0.979, VFA=0.017)
   - Parabolic interpolation for sub-sample accuracy
 - `ScaleIntervalEngine` class (custom implementation in `Source/ScaleIntervalEngine.h/.cpp`):
   - Static compile-time scale lookup tables (13 scales)
@@ -125,7 +134,8 @@ bool HarmIntAudioProcessor::acceptsMidi() const override { return true; }   // �
 **Test Criteria:**
 - [ ] YIN correctly detects E2 (82.4Hz) on sustained guitar note
 - [ ] YIN correctly detects E4 (330Hz) on clean guitar tone
-- [ ] `isVoiced = false` returned during silence / noise
+- [ ] `isVoiced = false` returned during silence / noise (confidence < 0.10)
+- [ ] Voicing detection: no false positives during 1-second silence (VFA target < 0.02)
 - [ ] Scale engine returns correct shift ratio for C Major, 3rd: input C4 → output E4 (ratio ≈ 1.259)
 - [ ] Scale engine returns correct shift ratio for A Minor, 5th: input A4 → output E5 (ratio ≈ 1.5)
 - [ ] Chromatic bypass: SCALE_TYPE=12, INTERVAL=3rd (+4 semitones) → ratio = 2^(4/12) ≈ 1.260
@@ -307,28 +317,34 @@ bool HarmIntAudioProcessor::acceptsMidi() const override { return true; }   // �
    - Mitigation: 75% overlap (4× overlap factor), Hann analysis+synthesis window
    - If artifacts are severe: implement transient detection → phase reset at transients
    - Fallback: RubberBand library integration (documented in architecture.md Risk 1)
+   - Note: IoT VLSI paper (IJRASET 2024) notes wavelet transforms handle transient-heavy signals better — wavelet-based pitch shift is a v2 option
 
-2. **Pitch detection on guitar with bends/vibrato:**
+2. **YIN pitch accuracy — upgrade paths if accuracy insufficient:**
+   - Current: YIN-On RPA 0.926 @ 50 cents tolerance (Meier et al. 2023)
+   - **SWIPE-On-C** (RPA 0.938): requires multiple STFTs per frame — implement if YIN produces audible wrong-note harmonies
+   - **pYIN** [Mauch & Dixon, ICASSP 2014]: probabilistic threshold distributions, more robust on noisy guitar input (bends, string noise) — prioritized for v2.0
+
+3. **Pitch detection on guitar with bends/vibrato:**
    - YIN may "chase" pitch during bends → harmony follows continuously (musical behavior)
    - Smoothing via `juce::LinearSmoothedValue<float>` on pitchShiftRatio (10-20ms ramp)
    - Prevents clicks when pitch jumps rapidly between notes
 
-3. **Scale quantization at chromatic notes:**
+4. **Scale quantization at chromatic notes:**
    - Notes between scale degrees → snap to nearest degree
    - May cause unexpected harmony on chromatic runs (by design — stays diatonic)
    - Document this behavior in plugin description
 
-4. **MIDI root override while playing:**
+5. **MIDI root override while playing:**
    - ROOT_NOTE change mid-note changes the target pitch mid-phrase
    - Phase vocoder ratio change mid-frame → potential click
    - Mitigation: apply `juce::LinearSmoothedValue<float>` on pitchShiftRatio (20ms ramp)
 
-5. **juce::dsp::FFT order requirement:**
+6. **juce::dsp::FFT order requirement:**
    - `fft.prepare(11)` MUST be called before any FFT operations
    - Order is log2(N): for N=2048, order=11
    - Failing to call `prepare()` causes undefined behavior / crashes
 
-6. **juce_dsp not linked (CRITICAL — must fix in Stage 1):**
+7. **juce_dsp not linked (CRITICAL — must fix in Stage 1):**
    - Current CMakeLists.txt missing `juce::juce_dsp`
    - All DSP classes will fail to compile until this is added
    - First task in Stage 1 implementation
@@ -343,9 +359,13 @@ bool HarmIntAudioProcessor::acceptsMidi() const override { return true; }   // �
 - Critical JUCE 8 patterns: `troubleshooting/patterns/juce8-critical-patterns.md`
 
 **Algorithm references:**
-- de Cheveigné & Kawahara (2002) — YIN pitch detection paper
+- de Cheveigné & Kawahara (2002) — YIN: A fundamental frequency estimator for speech and music. JASA 111(4), pp. 1917–1930
+- Meier, Schwär, Krump, Müller (2023) — "Evaluating Real-Time Pitch Estimation Algorithms for Creative Music Game Interaction." 4th Workshop InfDH, LNI, GI Bonn. *(Validates YIN-On accuracy 0.926 RPA, confidence threshold 0.10, frame size 512 @ 44100Hz)*
+- Mauch & Dixon (2014) — pYIN: A Fundamental Frequency Estimator Using Probabilistic Threshold Distributions. ICASSP. *(v2 upgrade path)*
+- Camacho & Harris (2008) — SWIPE: A sawtooth waveform inspired pitch estimator. JASA 124(3), pp. 1638–1652. *(SWIPE-On-C: alternative if YIN insufficient)*
 - Laroche & Dolson (1999) — Phase vocoder pitch shifting paper
 - Zölzer (2011) — DAFX textbook, Chapter 7 (STFT processing)
+- Kumar et al. (2024) — "Advanced Signal Processing Algorithms for IoT Devices." IJRASET Vol. 12 Issue XI. *(Validates STFT tradeoffs for real-time audio)*
 
 **Reference implementations (for DSP phase):**
 - GainKnob — WebView parameter binding pattern
