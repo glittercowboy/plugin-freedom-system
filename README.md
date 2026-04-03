@@ -198,7 +198,7 @@ The first-run wizard will:
 - Detect whether you're on Windows or macOS
 - Validate or provision Git, CMake, the host build toolchain, and JUCE 8.0.12
 - Run the multi-agent sharing setup when the host supports it
-- Collect your plugin name, manufacturer, and code
+- Collect your plugin name, company name, and plugin type, then derive the manufacturer and plugin codes automatically
 - Scaffold a new JUCE plugin in `plugins/<PluginName>/`
 - Finish with `cmake --preset <platform>` so the generated project is immediately validated
 
