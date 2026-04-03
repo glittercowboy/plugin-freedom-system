@@ -180,25 +180,29 @@ At every completion point:
 
 ### Prerequisites
 
-- macOS (Sonoma or later recommended)
+- Windows 11 or macOS 13+ (Sonoma recommended)
 - Claude Code CLI
+- macOS only: install **PowerShell 7** first so the `pwsh` command exists before you try to run the bootstrapper
 
-All other dependencies (Xcode Command Line Tools, JUCE, CMake, Python, pluginval) can be validated and installed via `/setup`.
+The installer validates the rest of the toolchain for you, including Git, CMake, the native build tools, JUCE, and multi-agent sharing setup where supported.
 
 ### First-Time Setup
 
 ```bash
-# Validate and configure your system dependencies
-/setup
-
-# The setup wizard will:
-# - Detect your platform and installed tools
-# - Offer to install missing dependencies automatically or guide manual installation
-# - Save configuration for build scripts
-# - Generate a system report
+# Bootstrap the repo and create a new plugin scaffold
+pwsh -File scripts/install.ps1
 ```
 
-### Create Your First Plugin
+The first-run wizard will:
+
+- Detect whether you're on Windows or macOS
+- Validate or provision Git, CMake, the host build toolchain, and JUCE 8.0.12
+- Run the multi-agent sharing setup when the host supports it
+- Collect your plugin name, manufacturer, and code
+- Scaffold a new JUCE plugin in `plugins/<PluginName>/`
+- Finish with `cmake --preset <platform>` so the generated project is immediately validated
+
+### Continue With The Plugin Workflow
 
 ```bash
 # 1. Dream the concept
@@ -217,11 +221,6 @@ All other dependencies (Xcode Command Line Tools, JUCE, CMake, Python, pluginval
 /implement
 
 # Automated workflow builds the plugin
-
-# 4. Install and test
-/install-plugin YourPluginName
-
-# Plugin now available in your DAW
 ```
 
 ### Improve an Existing Plugin
