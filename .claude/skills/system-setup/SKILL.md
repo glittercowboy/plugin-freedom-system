@@ -24,7 +24,7 @@ This skill ensures new users can get started without friction by:
 - Validating that all tools are functional
 - Saving validated configuration for build scripts
 
-**Target platform:** macOS (extensible to Windows/Linux later)
+**Target platform:** Cross-platform — macOS, Linux, and Windows
 
 **User experience:** Interactive, with clear choices between automated and guided setup
 
@@ -46,7 +46,8 @@ No dependencies on PLUGINS.md or .continue-here.md
 
 <delegation_rules>
   <rule>This skill is STANDALONE - it does NOT delegate to other skills or subagents</rule>
-  <rule>All validation logic is handled by system-check.sh bash script</rule>
+  <rule>On Windows, validation logic runs via PowerShell wrapper scripts (scripts/session-start.ps1, scripts/build-plugin.ps1) instead of system-check.sh</rule>
+  <rule>On macOS/Linux, validation logic is handled by the system-check.sh bash script</rule>
   <rule>This skill is invoked BEFORE plugin workflows begin</rule>
   <rule>DO NOT invoke plugin-workflow, plugin-planning, or any other plugin skills from here</rule>
 </delegation_rules>
@@ -55,6 +56,7 @@ No dependencies on PLUGINS.md or .continue-here.md
   <file>references/platform-requirements.md</file>
   <file>references/juce-setup-guide.md</file>
   <script>assets/system-check.sh</script>
+  <script>scripts/session-start.ps1 (Windows PowerShell wrapper)</script>
 </cross_references>
 
 ---
@@ -231,7 +233,26 @@ bash .claude/skills/system-setup/assets/system-check.sh --detect-platform ${TEST
 
 **Note:** If TEST_MODE is set, append `--test=$TEST_MODE` to ALL system-check.sh invocations throughout this skill.
 
-The script returns JSON:
+The script returns JSON reflecting the **actual host platform** detected at runtime:
+
+```json
+{
+  "platform": "<win32 | darwin | linux>",
+  "platform_version": "<OS version string>",
+  "arch": "<x64 | arm64>"
+}
+```
+
+**Windows example:**
+```json
+{
+  "platform": "win32",
+  "platform_version": "10.0.22631",
+  "arch": "x64"
+}
+```
+
+**macOS example** (macOS-specific — not the universal default):
 ```json
 {
   "platform": "darwin",
@@ -300,27 +321,36 @@ See [validation-workflow.md](references/validation-workflow.md) for complete alg
 
 ## Configuration Persistence
 
-After all dependencies are validated, create `.claude/system-config.json`:
+After all dependencies are validated, create `.claude/system-config.json`.
+All paths are **detected at runtime** — do not hardcode platform-specific values.
 
-```bash
-# Generate config file
-cat > .claude/system-config.json <<EOF
+**Windows example output:**
+```json
 {
-  "platform": "darwin",
-  "platform_version": "14.0",
-  "arch": "arm64",
-  "python_path": "/usr/local/bin/python3",
+  "platform": "win32",
+  "platform_version": "10.0.22631",
+  "arch": "x64",
+  "python_path": "C:\\Python311\\python.exe",
   "python_version": "3.11.5",
-  "xcode_path": "/Library/Developer/CommandLineTools",
-  "cmake_path": "/usr/local/bin/cmake",
+  "build_tools_path": "C:\\Program Files\\Microsoft Visual Studio\\2022\\Community",
+  "cmake_path": "C:\\Program Files\\CMake\\bin\\cmake.exe",
   "cmake_version": "3.27.4",
-  "juce_path": "/Users/lex/JUCE",
+  "juce_path": "C:\\SDKs\\JUCE",
   "juce_version": "8.0.3",
-  "pluginval_path": "/usr/local/bin/pluginval",
+  "pluginval_path": "C:\\Tools\\pluginval.exe",
   "pluginval_version": "1.0.3",
-  "validated_at": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  "validated_at": "<timestamp from PowerShell: [datetime]::UtcNow.ToString('o')>"
 }
-EOF
+```
+
+**macOS example output** (macOS-specific paths — not Windows defaults):
+```
+platform: darwin, juce_path: /Applications/JUCE, cmake_path: /usr/local/bin/cmake
+```
+
+On Windows, generate the timestamp with PowerShell:
+```powershell
+[datetime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ')
 ```
 
 **Add to .gitignore if not already present:**
@@ -332,21 +362,22 @@ grep -q "system-config.json" .gitignore || echo ".claude/system-config.json" >> 
 
 ## System Report
 
-After configuration is saved, display comprehensive summary:
+After configuration is saved, display comprehensive summary. The exact paths and platform values are determined at runtime.
 
+**Windows example output:**
 ```
 ✓ System Setup Complete
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-Platform: macOS 14.0 (arm64)
+Platform: Windows 10.0.22631 (x64)
 
 Dependencies validated:
-✓ Python 3.11.5 (/usr/local/bin/python3)
-✓ Xcode Command Line Tools 15.0
-✓ CMake 3.27.4 (/usr/local/bin/cmake)
-✓ JUCE 8.0.3 (/Users/lex/JUCE)
-✓ pluginval 1.0.3 (/usr/local/bin/pluginval)
+✓ Python 3.11.5 (C:\Python311\python.exe)
+✓ Visual Studio 2022 (Desktop development with C++)
+✓ CMake 3.27.4 (C:\Program Files\CMake\bin\cmake.exe)
+✓ JUCE 8.0.3 (C:\SDKs\JUCE)
+✓ pluginval 1.0.3 (C:\Tools\pluginval.exe)
 
 Configuration saved to:
 .claude/system-config.json
@@ -362,6 +393,8 @@ What's next?
 
 Choose (1-5): _
 ```
+
+On macOS, the same summary shows Unix-style paths (macOS-specific — not a universal default).
 
 **Handle user choice:**
 - Choice 1: Use Skill tool to invoke plugin-ideation: `Skill("plugin-ideation")`
