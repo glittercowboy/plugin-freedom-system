@@ -113,6 +113,8 @@ Meier et al. ["Evaluating Real-Time Pitch Estimation Algorithms", 2023] evaluate
 - YIN chosen: simpler implementation, time-domain only, lower CPU, equivalent accuracy for guitar
 - **SWIPE-On-C documented as upgrade path** if pitch accuracy needs improvement (see Known Challenges)
 - **pYIN** [Mauch & Dixon, ICASSP 2014] noted as future v2 enhancement (probabilistic threshold distributions)
+- **CREPE** [Kim et al. 2018] neural pitch estimator — v3 upgrade path (ONNX-exportable, GPU-optional)
+- **MAE-AST** [Mochurad 2025 / Baade et al. 2022] — NOT suitable for per-sample real-time pitch detection (37s batch latency), but identified as backend for future **auto-detect scale** feature (v3+): run asynchronously on 1s audio window to classify key/scale
 
 **Components:**
 - `YinPitchDetector` class (custom implementation in `Source/YinPitchDetector.h/.cpp`):
@@ -361,11 +363,12 @@ Meier et al. ["Evaluating Real-Time Pitch Estimation Algorithms", 2023] evaluate
 **Algorithm references:**
 - de Cheveigné & Kawahara (2002) — YIN: A fundamental frequency estimator for speech and music. JASA 111(4), pp. 1917–1930
 - Meier, Schwär, Krump, Müller (2023) — "Evaluating Real-Time Pitch Estimation Algorithms for Creative Music Game Interaction." 4th Workshop InfDH, LNI, GI Bonn. *(Validates YIN-On accuracy 0.926 RPA, confidence threshold 0.10, frame size 512 @ 44100Hz)*
-- Mauch & Dixon (2014) — pYIN: A Fundamental Frequency Estimator Using Probabilistic Threshold Distributions. ICASSP. *(v2 upgrade path)*
+- Mauch & Dixon (2014) — pYIN: A Fundamental Frequency Estimator Using Probabilistic Threshold Distributions. ICASSP. *(v2.0 upgrade path)*
 - Camacho & Harris (2008) — SWIPE: A sawtooth waveform inspired pitch estimator. JASA 124(3), pp. 1638–1652. *(SWIPE-On-C: alternative if YIN insufficient)*
 - Laroche & Dolson (1999) — Phase vocoder pitch shifting paper
 - Zölzer (2011) — DAFX textbook, Chapter 7 (STFT processing)
 - Kumar et al. (2024) — "Advanced Signal Processing Algorithms for IoT Devices." IJRASET Vol. 12 Issue XI. *(Validates STFT tradeoffs for real-time audio)*
+- Mochurad (2025) — "Comparative Analysis of Audio-MAE and MAE-AST Models for Real-Time Audio Classification." Automatika 66(3), pp. 503–514. *(Confirms Mel spectrogram/STFT as dominant real-time audio representation; MAE-AST as future v3 auto-detect scale backend)*
 
 **Reference implementations (for DSP phase):**
 - GainKnob — WebView parameter binding pattern
