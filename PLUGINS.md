@@ -18,8 +18,42 @@
 ## Build Management
 
 - All plugin builds managed by `build-automation` skill
-- Build logs: `logs/[PluginName]/build_TIMESTAMP.log`
-- Installed plugins: `~/Library/Audio/Plug-Ins/VST3/` and `~/Library/Audio/Plug-Ins/Components/`
+- Build logs: `logs\[PluginName]\build_TIMESTAMP.log` (Windows) / `logs/[PluginName]/build_TIMESTAMP.log` (macOS)
+- Installed plugins (Windows): `%LOCALAPPDATA%\Programs\Common\VST3\`
+- Installed plugins (macOS): `~/Library/Audio/Plug-Ins/VST3/` and `~/Library/Audio/Plug-Ins/Components/`
+
+## Workspace Manifest Model
+
+Each scaffolded plugin workspace (`plugins/<PluginName>/`) contains a **workspace-local copy** of `PLUGINS.md`.
+
+This copy is generated (not hardlinked) by `scripts/install.ps1` and carries:
+- Plugin entry with creation date, source platform, and description
+- Sync instructions back to this root registry
+
+**Sync semantics:**
+
+| | File | Description |
+|---|---|---|
+| **Canonical registry** | `<repo-root>/PLUGINS.md` | This file — all plugins, all states |
+| **Workspace copy** | `plugins/<PluginName>/PLUGINS.md` | Generated local view for autonomous workspace |
+
+**Refresh after rename/move:**
+
+1. Edit the `Plugin Path` column in the workspace-local copy
+2. Edit the corresponding row in this root registry  
+3. Re-run `pwsh -File scripts\install.ps1 -PluginName <name>` to regenerate the workspace copy
+
+**Isolated workspace builds:**
+
+Each plugin workspace also contains `workspace-build/` with a standalone `CMakeLists.txt` and `CMakePresets.json`.  
+Use these to configure and build the plugin outside the repository root:
+
+```powershell
+# Stage workspace to a temp directory, then:
+cd workspace-build
+cmake --preset windows-standalone   # Windows Visual Studio 2022
+cmake --preset macos-standalone     # macOS Xcode
+```
 
 ## Plugin Registry
 

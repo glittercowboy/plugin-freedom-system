@@ -48,7 +48,9 @@ if (-not ($IsWindows -or $IsMacOS)) {
 $script:RepositoryRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $script:WindowsAutomationModule = Join-Path $PSScriptRoot 'lib/windows-automation.psm1'
 $script:SetupSharingScript = Join-Path $PSScriptRoot 'setup-sharing.ps1'
+$script:VerifySharingScript = Join-Path $PSScriptRoot 'verify-multi-agent-sharing.ps1'
 $script:JucePinnedVersion = '8.0.12'
+$script:WebView2PackageVersion = '1.0.3485.44'
 $script:MacHomebrewInstall = '$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)'
 
 if ($IsWindows -and (Test-Path -LiteralPath $script:WindowsAutomationModule)) {
@@ -114,6 +116,7 @@ function Get-HostPlatform {
             Name = 'Windows'
             DefaultJucePath = 'C:\SDKs\JUCE'
             ConfigurePreset = 'windows-vs2022'
+            ConfigureBinaryDir = (Join-Path $script:RepositoryRoot 'build/windows-vs2022')
             HomePath = [System.Environment]::GetFolderPath('UserProfile')
             SharingMessage = 'Windows sharing uses Codex junctions, Copilot config updates, and Gemini probing.'
         }
@@ -123,6 +126,7 @@ function Get-HostPlatform {
         Name = 'MacOS'
         DefaultJucePath = '/Applications/JUCE'
         ConfigurePreset = 'macos-default'
+        ConfigureBinaryDir = (Join-Path $script:RepositoryRoot 'build/macos-xcode')
         HomePath = $HOME
         SharingMessage = 'macOS runs with an explicit sharing caveat because the current sharing script is Windows-oriented.'
     }
@@ -551,6 +555,438 @@ function Write-Utf8File {
     Set-Content -LiteralPath $Path -Value $Content -Encoding utf8NoBOM
 }
 
+function Get-WorkspaceInjectionSpecs {
+    $specs = @()
+
+    foreach ($directoryName in @('.claude', '.gemini')) {
+        $sourcePath = Join-Path $script:RepositoryRoot $directoryName
+        if (Test-Path -LiteralPath $sourcePath -PathType Container) {
+            $specs += [pscustomobject]@{
+                ItemType = 'Directory'
+                Name = $directoryName
+                SourcePath = $sourcePath
+            }
+        }
+    }
+
+    # NOTE: PLUGINS.md is intentionally excluded from injection specs.
+    # The workspace-local PLUGINS.md is generated as an explicit manifest
+    # (see New-WorkspacePluginsManifest / Sync-WorkspaceManifest) rather than
+    # linked/hardlinked to the root registry, because a hardlink cannot track
+    # folder rename semantics — the workspace manifest must document its own
+    # sync path back to the canonical root PLUGINS.md.
+
+    return $specs
+}
+
+function New-DirectoryWorkspaceLink {
+    param(
+        [Parameter(Mandatory)]
+        [string]$LinkPath,
+
+        [Parameter(Mandatory)]
+        [string]$TargetPath
+    )
+
+    if ($DryRun) {
+        Write-InstallerLine -Level INFO -Message "[DryRun] Would link $LinkPath -> $TargetPath"
+        return
+    }
+
+    if ($IsWindows) {
+        New-Item -ItemType Junction -Path $LinkPath -Target $TargetPath | Out-Null
+        return
+    }
+
+    New-Item -ItemType SymbolicLink -Path $LinkPath -Target $TargetPath | Out-Null
+}
+
+function New-FileWorkspaceLink {
+    param(
+        [Parameter(Mandatory)]
+        [string]$LinkPath,
+
+        [Parameter(Mandatory)]
+        [string]$TargetPath
+    )
+
+    if ($DryRun) {
+        Write-InstallerLine -Level INFO -Message "[DryRun] Would link $LinkPath -> $TargetPath"
+        return
+    }
+
+    if ($IsWindows) {
+        New-Item -ItemType HardLink -Path $LinkPath -Target $TargetPath | Out-Null
+        return
+    }
+
+    New-Item -ItemType SymbolicLink -Path $LinkPath -Target $TargetPath | Out-Null
+}
+
+function Test-WorkspaceLink {
+    param(
+        [Parameter(Mandatory)]
+        [string]$LinkPath,
+
+        [Parameter(Mandatory)]
+        [string]$TargetPath,
+
+        [Parameter(Mandatory)]
+        [ValidateSet('Directory', 'File')]
+        [string]$ItemType
+    )
+
+    if (-not (Test-Path -LiteralPath $LinkPath)) {
+        return $false
+    }
+
+    try {
+        $item = Get-Item -LiteralPath $LinkPath -Force -ErrorAction Stop
+        $linkResolved = (Resolve-Path -LiteralPath $LinkPath -ErrorAction Stop).Path
+        $targetResolved = (Resolve-Path -LiteralPath $TargetPath -ErrorAction Stop).Path
+
+        if ($ItemType -eq 'Directory') {
+            if (-not ($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint)) {
+                return $false
+            }
+
+            if ($item.Target) {
+                $resolvedTarget = (Resolve-Path -LiteralPath $item.Target -ErrorAction Stop).Path
+                return ($resolvedTarget -eq $targetResolved)
+            }
+
+            return ($linkResolved -eq $targetResolved)
+        }
+
+        if ($IsWindows) {
+            $linkFile = Get-Item -LiteralPath $LinkPath -Force -ErrorAction Stop
+            $targetFile = Get-Item -LiteralPath $TargetPath -Force -ErrorAction Stop
+            return (
+                ($linkResolved -eq $targetResolved) -and
+                ($linkFile.LinkType -eq 'HardLink') -and
+                ($linkFile.Length -eq $targetFile.Length)
+            )
+        }
+
+        if (-not ($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint)) {
+            return $false
+        }
+
+        if ($item.Target) {
+            $resolvedTarget = (Resolve-Path -LiteralPath $item.Target -ErrorAction Stop).Path
+            return ($resolvedTarget -eq $targetResolved)
+        }
+
+        return ($linkResolved -eq $targetResolved)
+    } catch {
+        return $false
+    }
+}
+
+function New-InjectedWorkspaceContext {
+    param(
+        [Parameter(Mandatory)]
+        [pscustomobject]$Metadata
+    )
+
+    foreach ($spec in $Metadata.InjectedWorkspaceSpecs) {
+        $linkPath = Join-Path $Metadata.PluginRoot $spec.Name
+        if (Test-Path -LiteralPath $linkPath) {
+            if (-not (Test-WorkspaceLink -LinkPath $linkPath -TargetPath $spec.SourcePath -ItemType $spec.ItemType)) {
+                throw "Workspace injection path '$linkPath' already exists but is not linked to '$($spec.SourcePath)'."
+            }
+
+            continue
+        }
+
+        if ($spec.ItemType -eq 'Directory') {
+            New-DirectoryWorkspaceLink -LinkPath $linkPath -TargetPath $spec.SourcePath
+        } else {
+            New-FileWorkspaceLink -LinkPath $linkPath -TargetPath $spec.SourcePath
+        }
+    }
+}
+
+# ---------------------------------------------------------------------------
+# AUTONOMY CONTRACT — Workspace-local PLUGINS.md manifest
+# ---------------------------------------------------------------------------
+# The workspace-local PLUGINS.md is a generated manifest, NOT a link to the
+# root registry.  Sync semantics:
+#   - Root registry  : <repo-root>/PLUGINS.md  (canonical, all plugins)
+#   - Workspace copy : plugins/<PluginName>/PLUGINS.md  (this file, local view)
+#   - Refresh        : Re-run install.ps1 -PluginName <name> (idempotent), or
+#                      call Sync-WorkspaceManifest directly.
+#   - Rename/move    : Edit the Plugin Path column in BOTH files, then call
+#                      Sync-WorkspaceManifest to regenerate the workspace copy.
+# ---------------------------------------------------------------------------
+
+function Get-WorkspacePluginsManifestContent {
+    param(
+        [Parameter(Mandatory)]
+        [pscustomobject]$Metadata
+    )
+
+    $platform = if ($IsWindows) { 'windows' } else { 'macos' }
+    $today    = Get-Date -Format 'yyyy-MM-dd'
+    $relPath  = "./plugins/$($Metadata.PluginName)"
+
+    @"
+# Plugin Registry
+
+<!-- AUTONOMY CONTRACT
+     This workspace-local PLUGINS.md is generated by scripts/install.ps1.
+     It tracks plugins local to this autonomous workspace only.
+
+     Sync model
+     ----------
+     Root registry : <repo-root>/PLUGINS.md             (canonical, all plugins)
+     Workspace copy: plugins/$($Metadata.PluginName)/PLUGINS.md  (this file, local view)
+
+     Refresh       : pwsh -File <repo-root>\scripts\install.ps1 -PluginName $($Metadata.PluginName)
+                     (idempotent — regenerates this file from current metadata)
+
+     Rename/move   : If this plugin folder is renamed, update the Plugin Path
+                     column in BOTH this file and the root PLUGINS.md, then run:
+                       Sync-WorkspaceManifest -PluginRoot <new-path>
+                     to regenerate the workspace copy with updated paths.
+
+     Created       : $today
+     Platform      : $platform
+     Source        : scripts/install.ps1
+-->
+
+## State Legend
+
+- **💡 Ideated** — Creative brief exists, no implementation
+- **🚧 Stage N** — In development (specific stage number)
+- **✅ Working** — Completed, not installed
+- **📦 Installed** — Deployed to system folders
+
+## Plugin Registry
+
+| Plugin Name | Status | Version | Type | Plugin Path | Created | Platform |
+|-------------|--------|---------|------|-------------|---------|----------|
+| $($Metadata.ProductName) | 💡 Ideated | - | $($Metadata.PluginType) | $relPath | $today | $platform |
+
+## Sync Instructions
+
+To refresh this workspace manifest from the root registry:
+
+    Copy-Item "<repo-root>\PLUGINS.md" -Destination ".\PLUGINS.md" -Force
+
+Or regenerate via the installer (preserves all fields):
+
+    pwsh -File "<repo-root>\scripts\install.ps1" -PluginName "$($Metadata.PluginName)"
+
+After a rename/move, update the **Plugin Path** column above, then regenerate.
+"@
+}
+
+function Sync-WorkspaceManifest {
+    <#
+    .SYNOPSIS
+      Regenerates the workspace-local PLUGINS.md from current plugin metadata.
+      Call this after any rename/move scenario to keep the manifest correct.
+    #>
+    param(
+        [Parameter(Mandatory)]
+        [string]$PluginRoot,
+
+        [Parameter(Mandatory)]
+        [pscustomobject]$Metadata
+    )
+
+    $manifestPath = Join-Path $PluginRoot 'PLUGINS.md'
+    Write-InstallerLine -Level INFO -Message "Syncing workspace manifest: $manifestPath"
+    Write-Utf8File -Path $manifestPath -Content (Get-WorkspacePluginsManifestContent -Metadata $Metadata)
+    Write-InstallerLine -Level OK -Message "Workspace manifest refreshed: $manifestPath"
+}
+
+function Update-RootPluginsRegistry {
+    <#
+    .SYNOPSIS
+      Adds the new plugin entry to the canonical root PLUGINS.md registry.
+      Idempotent — skips if the plugin name already appears in the table.
+    #>
+    param(
+        [Parameter(Mandatory)]
+        [pscustomobject]$Metadata
+    )
+
+    $registryPath = Join-Path $script:RepositoryRoot 'PLUGINS.md'
+    if (-not (Test-Path -LiteralPath $registryPath -PathType Leaf)) {
+        Write-InstallerLine -Level WARN -Message "Root PLUGINS.md not found — skipping registry update"
+        return
+    }
+
+    $content = Get-Content $registryPath -Raw -Encoding utf8
+    $today   = Get-Date -Format 'yyyy-MM-dd'
+
+    # Idempotent check — plugin name already in any table row
+    if ($content -match ('(?m)^\|[^|]*' + [regex]::Escape($Metadata.ProductName) + '[^|]*\|')) {
+        Write-InstallerLine -Level INFO -Message "Plugin already in root PLUGINS.md — skipping entry"
+        return
+    }
+
+    $newRow = "| $($Metadata.ProductName) | 💡 Ideated | - | $($Metadata.PluginType) | $today |"
+
+    # Insert immediately before the **For detailed** annotation line
+    $lines       = $content -split "`n"
+    $insertIndex = -1
+    for ($i = 0; $i -lt $lines.Count; $i++) {
+        if ($lines[$i] -match '^\*\*For detailed plugin') {
+            $insertIndex = $i
+            break
+        }
+    }
+
+    if ($insertIndex -ge 0) {
+        $newLines = $lines[0..($insertIndex - 1)] + @($newRow) + $lines[$insertIndex..($lines.Count - 1)]
+        $updated  = $newLines -join "`n"
+    } else {
+        # Fallback: append to end of file
+        $updated = $content.TrimEnd() + "`n$newRow`n"
+    }
+
+    if ($DryRun) {
+        Write-InstallerLine -Level INFO -Message "[DryRun] Would add '$($Metadata.ProductName)' to root PLUGINS.md"
+        return
+    }
+
+    Set-Content -LiteralPath $registryPath -Value $updated -Encoding utf8NoBOM
+    Write-InstallerLine -Level OK -Message "Added '$($Metadata.ProductName)' to root PLUGINS.md"
+}
+
+# ---------------------------------------------------------------------------
+# AUTONOMY CONTRACT — Isolated workspace build entrypoint
+# ---------------------------------------------------------------------------
+# Each scaffolded plugin workspace ships a workspace-build/ subdirectory that
+# contains a self-contained CMakeLists.txt and CMakePresets.json.  This makes
+# the plugin buildable outside the root repository tree:
+#
+#   Stage workspace to a temp directory, then:
+#     cd workspace-build
+#     cmake --preset windows-standalone
+#     cmake --build build/windows --config Release
+#
+# The wrapper discovers JUCE at the same platform-default paths used by the
+# root project, so the same SDK installation serves both build contexts.
+# ---------------------------------------------------------------------------
+
+function Get-StandaloneWorkspaceCMakeTemplate {
+    param(
+        [Parameter(Mandatory)]
+        [pscustomobject]$Metadata
+    )
+
+    @"
+cmake_minimum_required(VERSION 3.22)
+
+# Isolated workspace build entry point — generated by scripts/install.ps1
+# This wrapper lets the plugin workspace be staged and configured outside
+# the main repository tree without depending on the root CMakeLists.txt.
+#
+# Usage (from this directory — workspace-build/):
+#   cmake --preset windows-standalone  # Windows VS 2022
+#   cmake --preset macos-standalone    # macOS Xcode
+#
+# Or without presets (any platform):
+#   cmake -S . -B build -DJUCE_PATH=<path-to-juce>
+
+project($($Metadata.TargetName)StandaloneWorkspace VERSION 1.0.0)
+
+# --- JUCE path (mirrors root CMakeLists.txt platform defaults) ---
+if(WIN32)
+    set(JUCE_PATH "C:/SDKs/JUCE" CACHE PATH "Path to JUCE framework")
+else()
+    set(JUCE_PATH "/Applications/JUCE" CACHE PATH "Path to JUCE framework")
+endif()
+
+if(NOT EXISTS "`${JUCE_PATH}")
+    message(FATAL_ERROR
+        "JUCE not found at '`${JUCE_PATH}'. "
+        "Set -DJUCE_PATH=<path> to override."
+    )
+endif()
+
+# Add JUCE — same discovery used by the root project
+add_subdirectory(`${JUCE_PATH} JUCE)
+
+# Include the plugin — parent of this workspace-build/ directory
+add_subdirectory(.. $($Metadata.TargetName))
+"@
+}
+
+function Get-WorkspaceBuildPresetsTemplate {
+    # Returns a CMakePresets.json string for use inside workspace-build/.
+    # Preset names intentionally differ from root presets to avoid collision
+    # when this directory is opened alongside the root project.
+    @"
+{
+  "version": 3,
+  "cmakeMinimumRequired": { "major": 3, "minor": 22, "patch": 0 },
+  "configurePresets": [
+    {
+      "name": "windows-standalone",
+      "displayName": "Windows VS2022 — Isolated Workspace",
+      "generator": "Visual Studio 17 2022",
+      "architecture": "x64",
+      "binaryDir": "`${sourceDir}/build/windows",
+      "condition": {
+        "type": "equals",
+        "lhs": "`${hostSystemName}",
+        "rhs": "Windows"
+      },
+      "cacheVariables": {
+        "JUCE_PATH": "C:/SDKs/JUCE",
+        "CMAKE_CONFIGURATION_TYPES": "Release",
+        "JUCE_WEBVIEW2_PACKAGE_LOCATION": "`$env{LOCALAPPDATA}/PackageManagement/NuGet/Packages"
+      }
+    },
+    {
+      "name": "macos-standalone",
+      "displayName": "macOS Xcode — Isolated Workspace",
+      "generator": "Xcode",
+      "binaryDir": "`${sourceDir}/build/macos",
+      "condition": {
+        "type": "equals",
+        "lhs": "`${hostSystemName}",
+        "rhs": "Darwin"
+      },
+      "cacheVariables": {
+        "JUCE_PATH": "/Applications/JUCE"
+      }
+    }
+  ]
+}
+"@
+}
+
+function New-IsolatedWorkspaceBuildEntrypoint {
+    <#
+    .SYNOPSIS
+      Creates workspace-build/ inside the plugin directory with a standalone
+      CMakeLists.txt and CMakePresets.json that configure and build the plugin
+      without the root repository tree.
+    #>
+    param(
+        [Parameter(Mandatory)]
+        [pscustomobject]$Metadata
+    )
+
+    $workspaceBuildDir = Join-Path $Metadata.PluginRoot 'workspace-build'
+    $cmakePath         = Join-Path $workspaceBuildDir 'CMakeLists.txt'
+    $presetsPath       = Join-Path $workspaceBuildDir 'CMakePresets.json'
+
+    if (-not $DryRun -and -not (Test-Path -LiteralPath $workspaceBuildDir)) {
+        New-Item -ItemType Directory -Path $workspaceBuildDir -Force | Out-Null
+    }
+
+    Write-Utf8File -Path $cmakePath   -Content (Get-StandaloneWorkspaceCMakeTemplate -Metadata $Metadata)
+    Write-Utf8File -Path $presetsPath -Content (Get-WorkspaceBuildPresetsTemplate)
+    Write-InstallerLine -Level OK -Message "Isolated build entrypoint: $workspaceBuildDir"
+}
+
 function Test-PluginScaffold {
     param(
         [Parameter(Mandatory)]
@@ -562,11 +998,21 @@ function Test-PluginScaffold {
         (Join-Path $Metadata.SourceRoot 'PluginProcessor.h'),
         (Join-Path $Metadata.SourceRoot 'PluginProcessor.cpp'),
         (Join-Path $Metadata.SourceRoot 'PluginEditor.h'),
-        (Join-Path $Metadata.SourceRoot 'PluginEditor.cpp')
+        (Join-Path $Metadata.SourceRoot 'PluginEditor.cpp'),
+        # Autonomy contract artifacts
+        (Join-Path $Metadata.PluginRoot 'PLUGINS.md'),
+        (Join-Path $Metadata.PluginRoot 'workspace-build\CMakeLists.txt')
     )
 
     foreach ($file in $requiredFiles) {
         if (-not (Test-Path -LiteralPath $file -PathType Leaf)) {
+            return $false
+        }
+    }
+
+    foreach ($spec in $Metadata.InjectedWorkspaceSpecs) {
+        $linkPath = Join-Path $Metadata.PluginRoot $spec.Name
+        if (-not (Test-WorkspaceLink -LinkPath $linkPath -TargetPath $spec.SourcePath -ItemType $spec.ItemType)) {
             return $false
         }
     }
@@ -917,11 +1363,21 @@ function New-PluginScaffold {
         New-Item -ItemType Directory -Path $Metadata.SourceRoot -Force | Out-Null
     }
 
+    New-InjectedWorkspaceContext -Metadata $Metadata
     Write-Utf8File -Path (Join-Path $Metadata.PluginRoot 'CMakeLists.txt') -Content (Get-PluginCMakeTemplate -Metadata $Metadata)
     Write-Utf8File -Path (Join-Path $Metadata.SourceRoot 'PluginProcessor.h') -Content (Get-PluginProcessorHeaderTemplate -Metadata $Metadata)
     Write-Utf8File -Path (Join-Path $Metadata.SourceRoot 'PluginProcessor.cpp') -Content (Get-PluginProcessorSourceTemplate -Metadata $Metadata)
     Write-Utf8File -Path (Join-Path $Metadata.SourceRoot 'PluginEditor.h') -Content (Get-PluginEditorHeaderTemplate -Metadata $Metadata)
     Write-Utf8File -Path (Join-Path $Metadata.SourceRoot 'PluginEditor.cpp') -Content (Get-PluginEditorSourceTemplate -Metadata $Metadata)
+
+    # Autonomy contract — workspace manifest (explicit, not a hardlink)
+    Sync-WorkspaceManifest -PluginRoot $Metadata.PluginRoot -Metadata $Metadata
+
+    # Autonomy contract — isolated build entrypoint for out-of-repo staging
+    New-IsolatedWorkspaceBuildEntrypoint -Metadata $Metadata
+
+    # Update the canonical root registry so it stays synchronized
+    Update-RootPluginsRegistry -Metadata $Metadata
 }
 
 function Invoke-CMakePresetValidation {
@@ -935,6 +1391,107 @@ function Invoke-CMakePresetValidation {
     }
 
     Invoke-NativeCommand -FilePath 'cmake' -ArgumentList @('--preset', $Platform.ConfigurePreset)
+}
+
+function Test-CMakePresetValidationReady {
+    param(
+        [Parameter(Mandatory)]
+        [pscustomobject]$Platform
+    )
+
+    if ([string]::IsNullOrWhiteSpace($Platform.ConfigureBinaryDir)) {
+        return $false
+    }
+
+    return (Test-Path -LiteralPath (Join-Path $Platform.ConfigureBinaryDir 'CMakeCache.txt') -PathType Leaf)
+}
+
+function Test-MultiAgentSharingReady {
+    if ($IsMacOS) {
+        # setup-sharing.ps1 intentionally exits early on macOS with a limitation notice.
+        return $true
+    }
+
+    if (-not (Test-Path -LiteralPath $script:VerifySharingScript -PathType Leaf)) {
+        return $false
+    }
+
+    if ($DryRun) {
+        return $false
+    }
+
+    try {
+        $verifyArgs = @(
+            '-NoProfile',
+            '-File', $script:VerifySharingScript,
+            '-ProjectRoot', $script:RepositoryRoot,
+            '-UserHome', (Get-HostPlatform).HomePath
+        )
+
+        & (Get-CurrentPwshPath) @verifyArgs *> $null
+        return ($LASTEXITCODE -eq 0)
+    } catch {
+        return $false
+    }
+}
+
+function Test-ProjectRequiresWindowsWebView2 {
+    if (-not $IsWindows) {
+        return $false
+    }
+
+    $pluginRoot = Join-Path $script:RepositoryRoot 'plugins'
+    if (-not (Test-Path -LiteralPath $pluginRoot -PathType Container)) {
+        return $false
+    }
+
+    $pluginCMakeFiles = Get-ChildItem -Path $pluginRoot -Filter 'CMakeLists.txt' -Recurse -File -ErrorAction SilentlyContinue
+    foreach ($file in $pluginCMakeFiles) {
+        if (Select-String -Path $file.FullName -Pattern 'NEEDS_WEBVIEW2\s+TRUE' -Quiet) {
+            return $true
+        }
+    }
+
+    return $false
+}
+
+function Get-WebView2PackageRoot {
+    $packageRoot = Join-Path $env:USERPROFILE 'AppData\Local\PackageManagement\NuGet\Packages'
+    if (-not (Test-Path -LiteralPath $packageRoot -PathType Container)) {
+        return $null
+    }
+
+    $matches = Get-ChildItem -Path $packageRoot -Directory -Filter '*Microsoft.Web.WebView2*' -ErrorAction SilentlyContinue
+    foreach ($match in $matches) {
+        $headerPath = Join-Path $match.FullName 'build\native\include\WebView2.h'
+        $libraryPath = Join-Path $match.FullName 'build\native\x64\WebView2LoaderStatic.lib'
+        if ((Test-Path -LiteralPath $headerPath -PathType Leaf) -and (Test-Path -LiteralPath $libraryPath -PathType Leaf)) {
+            return $match.FullName
+        }
+    }
+
+    return $null
+}
+
+function Install-WebView2Package {
+    $pwshPath = Get-CurrentPwshPath
+    $registerSourceCommand = @'
+if (-not (Get-PackageSource -Name nugetRepository -ErrorAction SilentlyContinue)) {
+    Register-PackageSource -ProviderName NuGet -Name nugetRepository -Location https://www.nuget.org/api/v2 -Trusted | Out-Null
+}
+'@
+
+    Invoke-NativeCommand -FilePath $pwshPath -ArgumentList @(
+        '-NoProfile',
+        '-Command',
+        $registerSourceCommand
+    )
+
+    Invoke-NativeCommand -FilePath $pwshPath -ArgumentList @(
+        '-NoProfile',
+        '-Command',
+        "Install-Package Microsoft.Web.WebView2 -Scope CurrentUser -RequiredVersion $($script:WebView2PackageVersion) -Source nugetRepository -Force"
+    )
 }
 
 function Resolve-PluginMetadata {
@@ -963,6 +1520,7 @@ function Resolve-PluginMetadata {
     $companyIdentifier = Convert-ToIdentifier -Value $resolvedCompany.Trim() -Fallback 'Company'
     $pluginRoot = Join-Path $script:RepositoryRoot ('plugins/' + $targetName)
     $sourceRoot = Join-Path $pluginRoot 'Source'
+    $injectedWorkspaceSpecs = @(Get-WorkspaceInjectionSpecs)
 
     [pscustomobject]@{
         PluginName = $targetName
@@ -979,6 +1537,7 @@ function Resolve-PluginMetadata {
         IsSynthLiteral = if ($resolvedType -eq 'Instrument') { 'TRUE' } else { 'FALSE' }
         NeedsMidiInputLiteral = if ($resolvedType -eq 'Instrument') { 'TRUE' } else { 'FALSE' }
         AcceptsMidiLiteral = if ($resolvedType -eq 'Instrument') { 'true' } else { 'false' }
+        InjectedWorkspaceSpecs = $injectedWorkspaceSpecs
     }
 }
 
@@ -1022,7 +1581,7 @@ Write-InstallerLine -Level INFO -Message $platform.SharingMessage
 
 if (-not $SkipSharing) {
     [void](Invoke-IdempotentStep -Name 'Multi-agent sharing setup' -Test {
-        $false
+        Test-MultiAgentSharingReady
     } -Action {
         $sharingArgs = @(
             '-File', $script:SetupSharingScript,
@@ -1053,8 +1612,16 @@ Write-InstallerLine -Level INFO -Message "CMake preset: cmake --preset $($platfo
     New-PluginScaffold -Metadata $metadata
 })
 
+if (Test-ProjectRequiresWindowsWebView2) {
+    [void](Invoke-IdempotentStep -Name 'WebView2 package preflight' -Test {
+        [bool](Get-WebView2PackageRoot)
+    } -Action {
+        Install-WebView2Package
+    })
+}
+
 [void](Invoke-IdempotentStep -Name 'CMake configure validation' -Test {
-    $false
+    Test-CMakePresetValidationReady -Platform $platform
 } -Action {
     Invoke-CMakePresetValidation -Platform $platform
 })
