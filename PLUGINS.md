@@ -76,7 +76,7 @@ cmake --preset macos-standalone     # macOS Xcode
 | PadForge | 💡 Ideated | - | Synth (Instrument) | 2025-11-14 |
 | AngelGrain | 📦 Installed | 1.0.0 | Audio Effect (Granular Delay) | 2025-11-19 |
 
-| HarmInt | 🚧 Stage 0 | - | Audio Effect (Guitar Harmonizer) | 2026-04-03 |
+| HarmInt | 🚧 Stage 1 | - | Audio Effect (Guitar Harmonizer) | 2026-04-03 |
 **For detailed plugin information (lifecycle timeline, known issues, parameters, etc.), see:**
 `plugins/[PluginName]/NOTES.md`
 
@@ -112,4 +112,5 @@ Create corresponding `plugins/[PluginName]/NOTES.md` with full details:
 
 [Any other relevant information - description, parameters, DSP, GUI, validation, formats, installation locations, use cases, etc.]
 ```
+
 
