@@ -80,8 +80,8 @@ Plans:
 **Status:** Planned (2026-04-03)
 
 ## Fase 5: Entrega
-- [ ] **Tarea 5.1:** Actualizar `README.md` con sección Windows.
-- [ ] **Tarea 5.2:** Generar reporte final de cambios para el dueño del repo.
+- [x] **Tarea 5.1:** Actualizar `README.md` con sección Windows.
+- [x] **Tarea 5.2:** Generar reporte final de cambios para el dueño del repo.
 
 ### Phase 5: crear instalador
 
@@ -92,6 +92,6 @@ Plans:
 
 Plans:
 - [x] 05-01-PLAN.md — Bootstrapper runtime, plugin scaffold, and preset validation
-- [ ] 05-02-PLAN.md — README Quick Start, macOS prerequisite note, and delivery report
+- [x] 05-02-PLAN.md — README Quick Start, macOS prerequisite note, and delivery report
 
-**Status:** In progress (1/2 plans complete, 2026-04-03)
+**Status:** Complete (2026-04-03)

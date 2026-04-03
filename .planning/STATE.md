@@ -3,12 +3,12 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: in_progress
-last_updated: "2026-04-03T01:31:09.4236270-03:00"
+last_updated: "2026-04-03T01:37:48.0700299-03:00"
 progress:
   total_phases: 6
-  completed_phases: 3
+  completed_phases: 4
   total_plans: 14
-  completed_plans: 8
+  completed_plans: 9
 ---
 
 # Estado del Proyecto: Soporte Windows
@@ -19,14 +19,14 @@ progress:
 - [x] Fase 3: Adaptación de Agentes (Prompts & Lógica)
 - [ ] Fase 3.1: Soporte Multi-Agente (Codex, Copilot, Gemini)
 - [ ] Fase 4: Validación & Testing en Windows
-- [ ] Fase 5: Crear instalador
+- [x] Fase 5: Crear instalador
 
 ## Estado Actual
-- **Fase:** 05-crear-instalador
-- **Plan actual:** 05-02
+- **Fase:** 03.1-multi-agent-symlinks
+- **Plan actual:** 03.1-02
 - **Planes completados en la fase:** 1 de 2
-- **Último cambio:** Plan 05-01 completado — `scripts/install.ps1` ahora detecta Windows/macOS, ejecuta wizard + preflight idempotente, provisiona JUCE 8.0.12, llama `setup-sharing.ps1`, scaffoldea `plugins/<PluginName>/Source/*`, y valida con `cmake --preset`. `setup-sharing.ps1` ahora declara explícitamente la limitación en macOS y `CMakePresets.json` quedó versionado.
-- **Acción sugerida:** Ejecutar plan 05-02 (README Quick Start, nota de prerequisito PowerShell 7 en macOS y reporte de entrega).
+- **Último cambio:** Plan 05-02 completado — `README.md` ahora usa el comando exacto `pwsh -File scripts/install.ps1`, documenta PowerShell 7 como prerequisito real en macOS y la fase 05 quedó cerrada con `.planning/phases/05-crear-instalador/05-REPORT.md`.
+- **Acción sugerida:** Retomar `03.1-02` para cerrar la fase 03.1 antes de arrancar la fase 4; la fase 05 ya quedó completa.
 
 ## Progress
 - Phase 01-cimientos(infraestructura): 1/1 plans complete
@@ -40,18 +40,19 @@ progress:
 - Plan 03-02: complete
 - Phase 03.1-multi-agent-symlinks: 1/2 plans complete
 - Plan 03.1-01: complete
-- Phase 05-crear-instalador: 1/2 plans complete
+- Phase 05-crear-instalador: 2/2 plans complete
 - Plan 05-01: complete
+- Plan 05-02: complete
 
 ## Performance Metrics
 - Last run: 2026-04-03
-- Duration: 5 min
-- Tasks: 3
-- Files: 3
+- Duration: 6 min
+- Tasks: 2
+- Files: 5
 
 ## Session
-- Stopped at: Plan 05-01 complete
-- Resume file: .planning/phases/05-crear-instalador/05-02-PLAN.md
+- Stopped at: Plan 05-02 complete
+- Resume file: .planning/phases/03.1-multi-agent-symlinks/03.1-02-PLAN.md
 
 ## Accumulated Context
 
@@ -84,3 +85,5 @@ progress:
 - New plugin registration remains convention-based: the installer scaffolds `plugins/<PluginName>/CMakeLists.txt` and relies on the root `plugins/*/CMakeLists.txt` auto-discovery instead of mutating root `CMakeLists.txt`.
 - `CMakePresets.json` now defines `windows-vs2022` and `macos-default`; the installer finishes with `cmake --preset <platform>` as the configure validation contract.
 - `setup-sharing.ps1` remains fully Windows-oriented for Codex Junctions, Copilot config updates, and Gemini probing, but now returns cleanly on macOS after stating that those Windows-specific steps are not portable as-is.
+- `README.md` Quick Start now points directly to `pwsh -File scripts/install.ps1`, summarizes the first-run wizard, and documents PowerShell 7 as a non-optional prerequisite on fresh macOS machines.
+- Phase 05 has an owner-facing delivery report at `.planning/phases/05-crear-instalador/05-REPORT.md` that distinguishes shipped installer behavior from the validation actually performed.
