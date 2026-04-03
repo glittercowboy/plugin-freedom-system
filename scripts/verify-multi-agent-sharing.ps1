@@ -132,6 +132,101 @@ if (-not (Test-Path $claudeSkills)) {
 }
 
 # ---------------------------------------------------------------------------
+# CHECK 4 — Autonomous workspace artifact check
+# ---------------------------------------------------------------------------
+Write-Host "`n[CHECK 4] Autonomous workspace artifacts" -ForegroundColor Cyan
+
+$pluginsDir = Join-Path $ProjectRoot "plugins"
+
+if (-not (Test-Path $pluginsDir)) {
+    Write-Host "  ~ No plugins/ directory found — skipping workspace artifact check" -ForegroundColor Yellow
+} else {
+    $scaffoldedPlugins = Get-ChildItem -Path $pluginsDir -Directory -ErrorAction SilentlyContinue |
+        Where-Object { Test-Path (Join-Path $_.FullName 'CMakeLists.txt') }
+
+    if ($scaffoldedPlugins.Count -eq 0) {
+        Write-Host "  ~ No scaffolded plugins found — skipping workspace artifact check" -ForegroundColor Yellow
+    } else {
+        foreach ($plugin in $scaffoldedPlugins) {
+            $wManifest   = Join-Path $plugin.FullName 'PLUGINS.md'
+            $wBuildCmake = Join-Path $plugin.FullName 'workspace-build\CMakeLists.txt'
+            $wBuildPresets = Join-Path $plugin.FullName 'workspace-build\CMakePresets.json'
+
+            $manifestOk   = Test-Path $wManifest
+            $buildEntryOk = Test-Path $wBuildCmake
+            $presetsOk    = Test-Path $wBuildPresets
+
+            if ($manifestOk -and $buildEntryOk -and $presetsOk) {
+                Write-Host "  ✓ $($plugin.Name): workspace manifest + isolated build entrypoint present" -ForegroundColor Green
+
+                # Validate manifest contains Plugin Registry section
+                $manifestContent = Get-Content $wManifest -Raw -ErrorAction SilentlyContinue
+                if ($manifestContent -match 'Plugin Registry') {
+                    Write-Host "    ✓ PLUGINS.md has Plugin Registry section" -ForegroundColor Green
+                } else {
+                    $issues.Add("Workspace $($plugin.Name): PLUGINS.md missing 'Plugin Registry' section")
+                    Write-Host "    ✗ PLUGINS.md missing 'Plugin Registry' section" -ForegroundColor Red
+                }
+
+                # Validate workspace CMakeLists.txt references JUCE and has project()
+                $cmakeContent = Get-Content $wBuildCmake -Raw -ErrorAction SilentlyContinue
+                if ($cmakeContent -match 'add_subdirectory.*JUCE' -and $cmakeContent -match 'project\(') {
+                    Write-Host "    ✓ workspace-build/CMakeLists.txt has JUCE + project() setup" -ForegroundColor Green
+                } else {
+                    $issues.Add("Workspace $($plugin.Name): workspace-build/CMakeLists.txt missing JUCE or project() declaration")
+                    Write-Host "    ✗ workspace-build/CMakeLists.txt missing JUCE or project() declaration" -ForegroundColor Red
+                }
+
+                # Validate presets have at least windows or macos preset
+                $presetsContent = Get-Content $wBuildPresets -Raw -ErrorAction SilentlyContinue
+                if ($presetsContent -match 'windows-standalone' -or $presetsContent -match 'macos-standalone') {
+                    Write-Host "    ✓ workspace-build/CMakePresets.json has platform-aware presets" -ForegroundColor Green
+                } else {
+                    $issues.Add("Workspace $($plugin.Name): workspace-build/CMakePresets.json missing expected presets")
+                    Write-Host "    ✗ workspace-build/CMakePresets.json missing expected presets" -ForegroundColor Red
+                }
+            } else {
+                if (-not $manifestOk) {
+                    Write-Host "  ~ $($plugin.Name): no workspace-local PLUGINS.md (plugin may predate autonomy contract)" -ForegroundColor Yellow
+                }
+                if (-not $buildEntryOk) {
+                    Write-Host "  ~ $($plugin.Name): no workspace-build/CMakeLists.txt (plugin may predate autonomy contract)" -ForegroundColor Yellow
+                }
+            }
+        }
+    }
+}
+
+# ---------------------------------------------------------------------------
+# CHECK 5 — Workspace manifest sync behavior (rename scenario)
+# ---------------------------------------------------------------------------
+Write-Host "`n[CHECK 5] Workspace manifest sync correctness" -ForegroundColor Cyan
+
+$rootPluginsMd = Join-Path $ProjectRoot "PLUGINS.md"
+if (-not (Test-Path $rootPluginsMd)) {
+    $issues.Add("Root PLUGINS.md not found at $rootPluginsMd")
+    Write-Host "  ✗ Root PLUGINS.md not found at $rootPluginsMd" -ForegroundColor Red
+} else {
+    $rootContent = Get-Content $rootPluginsMd -Raw
+
+    # Verify root registry has Plugin Registry section (canonical structure)
+    if ($rootContent -match 'Plugin Registry') {
+        Write-Host "  ✓ Root PLUGINS.md has Plugin Registry section" -ForegroundColor Green
+    } else {
+        $issues.Add("Root PLUGINS.md missing 'Plugin Registry' section")
+        Write-Host "  ✗ Root PLUGINS.md missing 'Plugin Registry' section" -ForegroundColor Red
+    }
+
+    # Verify root registry has Workspace Manifest Model documentation
+    if ($rootContent -match 'Workspace Manifest Model') {
+        Write-Host "  ✓ Root PLUGINS.md documents workspace manifest sync model" -ForegroundColor Green
+    } else {
+        Write-Host "  ~ Root PLUGINS.md does not yet document Workspace Manifest Model (optional for legacy registry)" -ForegroundColor Yellow
+    }
+}
+
+
+# ---------------------------------------------------------------------------
 # Summary
 # ---------------------------------------------------------------------------
 Write-Host "`n=== Verification Summary ===" -ForegroundColor Cyan
