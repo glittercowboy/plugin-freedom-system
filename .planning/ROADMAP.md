@@ -133,8 +133,8 @@ Plans:
 **Plans:** 3 plans
 
 Plans:
-- [ ] 08-01-PLAN.md — Run and document the pending Windows GainKnob DAW checkpoint
-- [ ] 08-02-PLAN.md — Complete a real-host installer bootstrap through sharing, scaffold injection, and final configure
-- [ ] 08-03-PLAN.md — Perform macOS non-regression validation with host evidence and closure notes
+- [x] 08-01-PLAN.md — Run and document the pending Windows GainKnob DAW checkpoint
+- [x] 08-02-PLAN.md — Complete a real-host installer bootstrap through sharing, scaffold injection, and final configure
+- [x] 08-03-PLAN.md — Waived: macOS non-regression not executed because no Mac hardware was available
 
-**Status:** Planned (2026-04-03)
+**Status:** Closed with waiver (2026-04-03)

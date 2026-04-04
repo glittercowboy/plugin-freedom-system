@@ -1,0 +1,19 @@
+{
+  "workflow": {
+    "mode": "standard",
+    "automation": "powershell",
+    "cross_platform_compliance": true,
+    "_auto_chain_active": false
+  },
+  "windows": {
+    "compiler": "MSVC 2022",
+    "cmake_generator": "Visual Studio 17 2022",
+    "default_vst3_path": "C:\\Program Files\\Common Files\\VST3",
+    "juce_path": ""
+  },
+  "macos": {
+    "default_vst3_path": "~/Library/Audio/Plug-Ins/VST3",
+    "default_au_path": "~/Library/Audio/Plug-Ins/Components",
+    "juce_path": "/Applications/JUCE"
+  }
+}

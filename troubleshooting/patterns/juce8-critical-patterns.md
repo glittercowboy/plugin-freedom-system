@@ -1147,6 +1147,49 @@ AudioProcessor(BusesProperties()
 
 ---
 
+## 23. Utility Plugin Defaults - Center Pan Must Preserve Unity Gain (ALWAYS REQUIRED)
+
+### ❌ WRONG (Default state changes level)
+```cpp
+// Constant-power panning attenuates both channels at the center.
+float panNormalized = panPercent / 100.0f;
+float panRadians = (panNormalized * 0.25f + 0.25f) * juce::MathConstants<float>::pi;
+
+float leftGain = std::cos(panRadians) * gainLinear;
+float rightGain = std::sin(panRadians) * gainLinear;
+```
+
+**Result:** At `PAN=0`, both channels are scaled by about `0.707` (`-3 dB` per side). A plugin with default `GAIN=0 dB`, `PAN=0`, and bypassed filtering is no longer transparent when inserted.
+
+### ✅ CORRECT
+```cpp
+float panNormalized = juce::jlimit(-1.0f, 1.0f, panPercent / 100.0f);
+
+float leftGain = gainLinear;
+float rightGain = gainLinear;
+
+if (panNormalized < 0.0f)
+    rightGain *= (1.0f + panNormalized);
+else if (panNormalized > 0.0f)
+    leftGain *= (1.0f - panNormalized);
+```
+
+**Why:** Utility plugins must define a truly neutral preset. If the user inserts the plugin and does nothing, the signal should remain unchanged. A balance control with unity gain at center satisfies that expectation; constant-power center panning does not.
+
+**When to use this rule:**
+- Utility effects
+- Gain/pan/filter plugins with a "neutral" default preset
+- Any plugin where `GAIN=0`, `PAN=0`, and bypassed tone controls are expected to be transparent
+
+**Symptoms when wrong:**
+- Plugin loads and UI works, but the channel gets quieter immediately after insertion
+- Meter drop appears even before touching any control
+- Users report "it sounds lower" although the gain knob is at `0 dB`
+
+**Documented in:** `troubleshooting/dsp-issues/unity-gain-center-pan-attenuation-GainKnob-20260403.md`
+
+---
+
 All patterns documented with full context in:
 - `troubleshooting/build-failures/`
 - `troubleshooting/runtime-issues/`

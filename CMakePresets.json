@@ -19,7 +19,8 @@
       },
       "cacheVariables": {
         "JUCE_PATH": "C:/SDKs/JUCE",
-        "CMAKE_CONFIGURATION_TYPES": "Release"
+        "CMAKE_CONFIGURATION_TYPES": "Release",
+        "JUCE_WEBVIEW2_PACKAGE_LOCATION": "$env{LOCALAPPDATA}/PackageManagement/NuGet/Packages"
       }
     },
     {
@@ -34,7 +35,8 @@
       },
       "cacheVariables": {
         "JUCE_PATH": "C:/SDKs/JUCE",
-        "CMAKE_CONFIGURATION_TYPES": "Release"
+        "CMAKE_CONFIGURATION_TYPES": "Release",
+        "JUCE_WEBVIEW2_PACKAGE_LOCATION": "$env{LOCALAPPDATA}/PackageManagement/NuGet/Packages"
       }
     },
     {

@@ -2,13 +2,13 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: unknown
-last_updated: "2026-04-03T18:46:30.475Z"
+status: in_progress
+last_updated: "2026-04-03T20:05:00.0000000-03:00"
 progress:
   total_phases: 9
-  completed_phases: 7
-  total_plans: 22
-  completed_plans: 20
+  completed_phases: 8
+  total_plans: 25
+  completed_plans: 25
 ---
 
 # Estado del Proyecto: Soporte Windows
@@ -22,14 +22,14 @@ progress:
 - [ ] Fase 5: Crear instalador
 - [x] Fase 6: Reconciliar estado y verificación
 - [x] Fase 7: Portabilidad real del workspace autónomo
-- [ ] Fase 8: Evidencia real de validación cruzada
+- [x] Fase 8: Evidencia real de validación cruzada (cerrada con waiver macOS)
 
 ## Estado Actual
-- **Fase:** 07-portabilidad-real-del-workspace-autonomo
-- **Plan actual:** 07-02 (COMPLETE — phase 07 complete)
-- **Planes completados en la fase:** 2 de 2
-- **Último cambio:** Completed Phase 07 plan 02 — explicit PLUGINS.md autonomy contract, isolated workspace build entrypoint (workspace-build/), verification checks 4+5 for autonomy artifacts.
-- **Acción sugerida:** Execute phase 08 (evidencia-real-de-validacion-cruzada).
+- **Fase:** 08-evidencia-real-de-validacion-cruzada
+- **Plan actual:** 08-03 (WAIVED — no macOS hardware available)
+- **Planes completados en la fase:** 3 de 3
+- **Último cambio:** Closed Phase 08 after Windows DAW evidence and real-host installer bootstrap; macOS runtime validation explicitly waived due to unavailable hardware.
+- **Acción sugerida:** Run milestone closeout or audit with note that Tarea 4.3 remains waived, not runtime-verified.
 
 ## Progress
 - Phase 01-cimientos(infraestructura): 1/1 plans complete
@@ -60,7 +60,7 @@ progress:
 - Phase 07-portabilidad-real-del-workspace-autonomo: 2/2 plans complete
   - Plan 07-01: complete
   - Plan 07-02: complete
-- Phase 08-evidencia-real-de-validacion-cruzada: 0/3 plans complete
+- Phase 08-evidencia-real-de-validacion-cruzada: 3/3 plans complete (08-03 waived)
 
 ## Performance Metrics
 - Last run: 2026-04-03
@@ -104,7 +104,7 @@ progress:
 - The installer now also injects `.claude/`, `.gemini/`, and `PLUGINS.md` into `plugins/<PluginName>/` so each generated plugin directory can be opened as an autonomous agent workspace.
 - `CMakePresets.json` now defines `windows-vs2022`, `windows-ninja-multi`, and `macos-default` (Xcode); Windows presets have hostSystemName condition guards.
 - GainKnob WebView2 opt-in: NEEDS_WEBVIEW2 TRUE added; #if JUCE_WINDOWS guards isolate WebView2 backend from macOS code path.
-- Windows VST3 default install path moved to $ENV{LOCALAPPDATA}/Programs/Common/VST3 (no UAC required).
+- Windows VST3 install handling now normalizes legacy per-user paths to the standard `%ProgramFiles%\Common Files\VST3` destination, while preserving explicit overrides when needed.
 - `scripts/validate-gainknob-windows.ps1` provides 5-phase end-to-end Windows validation (prereqs → configure → build → install → pluginval).
 - Hardcoded machine paths tokenized across 28 files in troubleshooting/ and .claude/; system-config.json converted to platform-neutral template.
 - Phase 4 macOS paths audit: CMakeLists.txt macOS else() branch untouched; PluginEditor.cpp WebView2 code gated by #if JUCE_WINDOWS (2 guard occurrences).
@@ -114,4 +114,6 @@ progress:
 - Phase 05 has an owner-facing delivery report at `.planning/phases/05-crear-instalador/05-REPORT.md` that distinguishes shipped installer behavior from the validation actually performed.
 - Phase 07-01: Injected `.claude/` setup chain is now platform-correct — `setup.md` and all system-setup skill files use Windows-first examples (`win32`, `C:\SDKs\JUCE`, PowerShell wrappers) and label macOS sections as macOS-specific. No stale `"platform": "darwin"` or `/Users/*/JUCE` defaults remain in the injected workspace.
 - Phase 07-02: PLUGINS.md is now generated (not hardlinked) in each plugin workspace with an explicit autonomy contract, sync instructions, and rename-aware refresh path. Each scaffolded workspace also gets `workspace-build/CMakeLists.txt` + `CMakePresets.json` for isolated configure/build outside the repo root. `verify-multi-agent-sharing.ps1` extended with Checks 4+5 covering autonomy artifacts.
-
+- Phase 08-01: Real Windows DAW validation completed in Ableton Live 12, including a host-found DSP regression in center pan that was fixed, documented, and revalidated.
+- Phase 08-02: Real-host installer bootstrap now has end-to-end evidence for sharing, scaffold generation, and configure completion on Windows.
+- Phase 08-03: macOS runtime validation was not executed because no Mac host was available; phase was closed with an explicit waiver rather than fabricated evidence.

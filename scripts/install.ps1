@@ -858,6 +858,251 @@ function Update-RootPluginsRegistry {
 }
 
 # ---------------------------------------------------------------------------
+# COPILOT CLI — Skill directory registration
+# ---------------------------------------------------------------------------
+# Ensures the plugin's .claude/skills directory (injected as a junction) is
+# listed in ~/.copilot/config.json skillDirectories so that GitHub Copilot CLI
+# can discover and surface project-level skills when working inside the plugin
+# workspace.  Also registers the plugin root in trusted_folders.
+# ---------------------------------------------------------------------------
+
+function Register-CopilotSkillDirectory {
+    <#
+    .SYNOPSIS
+      Registers the plugin's skill directory in the Copilot CLI config.
+      Idempotent — no-ops if the paths are already present.
+    #>
+    param(
+        [Parameter(Mandatory)]
+        [pscustomobject]$Metadata
+    )
+
+    $copilotConfigPath = Join-Path $HOME '.copilot' 'config.json'
+
+    if (-not (Test-Path -LiteralPath $copilotConfigPath -PathType Leaf)) {
+        Write-InstallerLine -Level WARN -Message "Copilot config not found at $copilotConfigPath — skipping skill registration."
+        return
+    }
+
+    $pluginSkillsPath = Join-Path $Metadata.PluginRoot '.claude' 'skills'
+    $pluginRoot = $Metadata.PluginRoot
+
+    if ($DryRun) {
+        Write-InstallerLine -Level INFO -Message "[DryRun] Would register skill dir: $pluginSkillsPath"
+        Write-InstallerLine -Level INFO -Message "[DryRun] Would trust folder: $pluginRoot"
+        return
+    }
+
+    $raw    = Get-Content -LiteralPath $copilotConfigPath -Raw -Encoding utf8
+    $config = $raw | ConvertFrom-Json
+
+    # Ensure skillDirectories property exists
+    if (-not ($config.PSObject.Properties.Name -contains 'skillDirectories')) {
+        $config | Add-Member -MemberType NoteProperty -Name 'skillDirectories' -Value @()
+    }
+
+    # Ensure trusted_folders property exists
+    if (-not ($config.PSObject.Properties.Name -contains 'trusted_folders')) {
+        $config | Add-Member -MemberType NoteProperty -Name 'trusted_folders' -Value @()
+    }
+
+    $skillDirs     = [System.Collections.Generic.List[string]]($config.skillDirectories)
+    $trustedFolders = [System.Collections.Generic.List[string]]($config.trusted_folders)
+
+    $addedSkills  = $false
+    $addedTrusted = $false
+
+    if (-not $skillDirs.Contains($pluginSkillsPath)) {
+        $skillDirs.Add($pluginSkillsPath)
+        $addedSkills = $true
+    }
+
+    if (-not $trustedFolders.Contains($pluginRoot)) {
+        $trustedFolders.Add($pluginRoot)
+        $addedTrusted = $true
+    }
+
+    if (-not $addedSkills -and -not $addedTrusted) {
+        Write-InstallerLine -Level INFO -Message "Copilot skill directory already registered."
+        return
+    }
+
+    $config.skillDirectories = $skillDirs.ToArray()
+    $config.trusted_folders  = $trustedFolders.ToArray()
+
+    $config | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $copilotConfigPath -Encoding utf8NoBOM
+
+    if ($addedSkills) {
+        Write-InstallerLine -Level OK -Message "Registered Copilot skill directory: $pluginSkillsPath"
+    }
+    if ($addedTrusted) {
+        Write-InstallerLine -Level OK -Message "Added Copilot trusted folder: $pluginRoot"
+    }
+}
+
+function Test-CopilotSkillDirectoryRegistered {
+    param(
+        [Parameter(Mandatory)]
+        [pscustomobject]$Metadata
+    )
+
+    $copilotConfigPath = Join-Path $HOME '.copilot' 'config.json'
+    if (-not (Test-Path -LiteralPath $copilotConfigPath -PathType Leaf)) {
+        return $true  # No config — treat as already done (non-fatal)
+    }
+
+    $pluginSkillsPath = Join-Path $Metadata.PluginRoot '.claude' 'skills'
+    $config = Get-Content -LiteralPath $copilotConfigPath -Raw | ConvertFrom-Json
+
+    if (-not ($config.PSObject.Properties.Name -contains 'skillDirectories')) {
+        return $false
+    }
+
+    return $config.skillDirectories -contains $pluginSkillsPath
+}
+
+# ---------------------------------------------------------------------------
+# GEMINI CLI — Project and trust registration
+# ---------------------------------------------------------------------------
+# Ensures the plugin directory is registered in ~/.gemini/projects.json and
+# ~/.gemini/trustedFolders.json.  Gemini auto-discovers skills from the
+# .gemini/skills/ directory (injected as a junction) when the project is
+# known and trusted.
+# ---------------------------------------------------------------------------
+
+function Register-GeminiProject {
+    <#
+    .SYNOPSIS
+      Registers the plugin in the Gemini CLI project registry and trust store.
+      Idempotent — no-ops if entries are already present.
+    #>
+    param(
+        [Parameter(Mandatory)]
+        [pscustomobject]$Metadata
+    )
+
+    $geminiDir = Join-Path $HOME '.gemini'
+
+    if (-not (Test-Path -LiteralPath $geminiDir -PathType Container)) {
+        Write-InstallerLine -Level WARN -Message "Gemini config directory not found at $geminiDir — skipping."
+        return
+    }
+
+    if ($DryRun) {
+        Write-InstallerLine -Level INFO -Message "[DryRun] Would register Gemini project: $($Metadata.PluginRoot)"
+        return
+    }
+
+    $pluginRoot  = $Metadata.PluginRoot
+    # Gemini keys are stored lowercase
+    $projectKey  = $pluginRoot.ToLowerInvariant()
+    $projectName = $Metadata.PluginName.ToLowerInvariant()
+
+    # --- projects.json ---
+    $projectsPath = Join-Path $geminiDir 'projects.json'
+    if (Test-Path -LiteralPath $projectsPath -PathType Leaf) {
+        $projects = Get-Content -LiteralPath $projectsPath -Raw | ConvertFrom-Json
+        if (-not $projects.projects.PSObject.Properties[$projectKey]) {
+            $projects.projects | Add-Member -MemberType NoteProperty -Name $projectKey -Value $projectName
+            $projects | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $projectsPath -Encoding utf8NoBOM
+            Write-InstallerLine -Level OK -Message "Registered Gemini project: $pluginRoot"
+        } else {
+            Write-InstallerLine -Level INFO -Message "Gemini project already registered."
+        }
+    }
+
+    # --- trustedFolders.json ---
+    $trustedPath = Join-Path $geminiDir 'trustedFolders.json'
+    if (Test-Path -LiteralPath $trustedPath -PathType Leaf) {
+        $trusted = Get-Content -LiteralPath $trustedPath -Raw | ConvertFrom-Json
+        if (-not $trusted.PSObject.Properties[$pluginRoot]) {
+            $trusted | Add-Member -MemberType NoteProperty -Name $pluginRoot -Value 'TRUST_FOLDER'
+            $trusted | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $trustedPath -Encoding utf8NoBOM
+            Write-InstallerLine -Level OK -Message "Added Gemini trusted folder: $pluginRoot"
+        } else {
+            Write-InstallerLine -Level INFO -Message "Gemini trusted folder already registered."
+        }
+    }
+}
+
+function Test-GeminiProjectRegistered {
+    param(
+        [Parameter(Mandatory)]
+        [pscustomobject]$Metadata
+    )
+
+    $projectsPath = Join-Path $HOME '.gemini' 'projects.json'
+    if (-not (Test-Path -LiteralPath $projectsPath -PathType Leaf)) {
+        return $true  # No config — treat as already done (non-fatal)
+    }
+
+    $projectKey = $Metadata.PluginRoot.ToLowerInvariant()
+    $projects   = Get-Content -LiteralPath $projectsPath -Raw | ConvertFrom-Json
+    return [bool]$projects.projects.PSObject.Properties[$projectKey]
+}
+
+# ---------------------------------------------------------------------------
+# CODEX CLI — Trusted project registration
+# ---------------------------------------------------------------------------
+# Adds the plugin directory to the [projects] section of ~/.codex/config.toml
+# so Codex CLI grants it trust_level = "trusted" when working inside the
+# plugin workspace.
+# ---------------------------------------------------------------------------
+
+function Register-CodexTrustedProject {
+    <#
+    .SYNOPSIS
+      Adds the plugin to the Codex CLI trusted projects list in config.toml.
+      Idempotent — no-ops if the entry is already present.
+    #>
+    param(
+        [Parameter(Mandatory)]
+        [pscustomobject]$Metadata
+    )
+
+    $codexConfigPath = Join-Path $HOME '.codex' 'config.toml'
+
+    if (-not (Test-Path -LiteralPath $codexConfigPath -PathType Leaf)) {
+        Write-InstallerLine -Level WARN -Message "Codex config not found at $codexConfigPath — skipping."
+        return
+    }
+
+    $pluginRoot = $Metadata.PluginRoot
+
+    if ($DryRun) {
+        Write-InstallerLine -Level INFO -Message "[DryRun] Would trust Codex project: $pluginRoot"
+        return
+    }
+
+    $content = Get-Content -LiteralPath $codexConfigPath -Raw
+
+    # Check if any variant of the path is already present
+    if ($content -match [regex]::Escape($pluginRoot)) {
+        Write-InstallerLine -Level INFO -Message "Codex trusted project already registered."
+        return
+    }
+
+    $entry = "`n[projects.'$pluginRoot']`ntrust_level = `"trusted`""
+    Add-Content -LiteralPath $codexConfigPath -Value $entry -Encoding utf8NoBOM
+    Write-InstallerLine -Level OK -Message "Registered Codex trusted project: $pluginRoot"
+}
+
+function Test-CodexTrustedProjectRegistered {
+    param(
+        [Parameter(Mandatory)]
+        [pscustomobject]$Metadata
+    )
+
+    $codexConfigPath = Join-Path $HOME '.codex' 'config.toml'
+    if (-not (Test-Path -LiteralPath $codexConfigPath -PathType Leaf)) {
+        return $true  # No config — treat as already done (non-fatal)
+    }
+
+    $content = Get-Content -LiteralPath $codexConfigPath -Raw
+    return $content -match [regex]::Escape($Metadata.PluginRoot)
+}
+
+# ---------------------------------------------------------------------------
 # AUTONOMY CONTRACT — Isolated workspace build entrypoint
 # ---------------------------------------------------------------------------
 # Each scaffolded plugin workspace ships a workspace-build/ subdirectory that
@@ -1610,6 +1855,24 @@ Write-InstallerLine -Level INFO -Message "CMake preset: cmake --preset $($platfo
     Test-PluginScaffold -Metadata $metadata
 } -Action {
     New-PluginScaffold -Metadata $metadata
+})
+
+[void](Invoke-IdempotentStep -Name 'Copilot skill directory registration' -Test {
+    Test-CopilotSkillDirectoryRegistered -Metadata $metadata
+} -Action {
+    Register-CopilotSkillDirectory -Metadata $metadata
+})
+
+[void](Invoke-IdempotentStep -Name 'Gemini project registration' -Test {
+    Test-GeminiProjectRegistered -Metadata $metadata
+} -Action {
+    Register-GeminiProject -Metadata $metadata
+})
+
+[void](Invoke-IdempotentStep -Name 'Codex trusted project registration' -Test {
+    Test-CodexTrustedProjectRegistered -Metadata $metadata
+} -Action {
+    Register-CodexTrustedProject -Metadata $metadata
 })
 
 if (Test-ProjectRequiresWindowsWebView2) {

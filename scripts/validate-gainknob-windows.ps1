@@ -21,7 +21,7 @@ $ErrorActionPreference = 'Stop'
 # Helpers
 # ============================================================
 
-function Write-Phase { param([int]$n, [string]$msg) Write-Host "`n=== Phase $n: $msg ===" -ForegroundColor Cyan }
+function Write-Phase { param([int]$n, [string]$msg) Write-Host "`n=== Phase ${n}: $msg ===" -ForegroundColor Cyan }
 function Write-Pass  { param([string]$msg) Write-Host "  [PASS] $msg" -ForegroundColor Green }
 function Write-Fail  { param([string]$msg) Write-Host "  [FAIL] $msg" -ForegroundColor Red }
 function Write-Info  { param([string]$msg) Write-Host "  [INFO] $msg" -ForegroundColor Yellow }
@@ -158,11 +158,11 @@ if ($artifactSearch) {
 }
 
 # ============================================================
-# Phase 4: Install to per-user VST3 folder
+# Phase 4: Install to standard Windows VST3 folder
 # ============================================================
 Write-Phase 4 "Install GainKnob.vst3"
 
-$vst3Dest = "$env:LOCALAPPDATA\Programs\Common\VST3"
+$vst3Dest = Join-Path $env:ProgramFiles 'Common Files\VST3'
 $installedVst3 = Join-Path $vst3Dest "GainKnob.vst3"
 
 # Create destination directory if needed
@@ -171,7 +171,7 @@ if (-not (Test-Path $vst3Dest)) {
         New-Item -ItemType Directory -Force -Path $vst3Dest | Out-Null
         Write-Info "Created VST3 directory: $vst3Dest"
     } catch {
-        Write-Fail "Could not create $vst3Dest: $_"
+        Write-Fail "Could not create ${vst3Dest}: $_"
         Stop-WithMessage 4 "Cannot create VST3 install directory: $_"
     }
 }
@@ -225,7 +225,7 @@ try {
 # ============================================================
 # Summary
 # ============================================================
-Write-Host "`n" + ("=" * 60) -ForegroundColor Cyan
+Write-Host ("`n" + ("=" * 60)) -ForegroundColor Cyan
 Write-Host "VALIDATION COMPLETE" -ForegroundColor Green
 Write-Host ""
 Write-Host "  Phase 1 (Prerequisites):  PASS"

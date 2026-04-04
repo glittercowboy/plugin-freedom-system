@@ -55,6 +55,7 @@ completed: 2026-04-03
 - Added `scripts/install.ps1` as the phase entrypoint with Windows/macOS detection, plugin metadata prompts, idempotent dependency checks, pinned JUCE provisioning, and explicit elevation/failure handling.
 - Added `CMakePresets.json` with shared Windows and macOS presets, then wired the installer to finish with `cmake --preset <platform>` instead of ad-hoc configure flags.
 - Refactored `scripts/setup-sharing.ps1` so installer invocation remains safe on macOS while preserving the existing Windows Junction, Copilot config, and Gemini probe behavior.
+- The installer scaffold contract now includes plugin-local workspace-context injection: generated `plugins/<PluginName>/` directories expose `.claude/`, `.gemini/`, and `PLUGINS.md` so they can be opened directly as standalone agent workspaces.
 
 ## Task Commits
 

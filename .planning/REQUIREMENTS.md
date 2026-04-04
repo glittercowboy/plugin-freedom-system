@@ -39,11 +39,11 @@ Coverage summary: 12/23 requirements satisfied, 11/23 pending gap-closure phases
 | MAL-05 | 03.1-multi-agent-symlinks | orphaned | Phase 6 | Pending |
 | Tarea 4.1 | 04-estabilizacion | unsatisfied | Phase 8 | Pending |
 | Tarea 4.2 | 04-estabilizacion | unsatisfied | Phase 7 | Pending |
-| Tarea 4.3 | 04-estabilizacion | unsatisfied | Phase 8 | Pending |
+| Tarea 4.3 | 04-estabilizacion | waived | Phase 8 | Waived (no macOS hardware available) |
 | PH5-BOOTSTRAP | 05-crear-instalador | partial | Phase 8 | Pending |
 | PH5-SHARING | 05-crear-instalador | partial | Phase 8 | Pending |
 | PH5-SCAFFOLD | 05-crear-instalador | unsatisfied | Phase 7 | Pending |
 
 Notes:
-- `Tarea 4.1`, `Tarea 4.2`, and `Tarea 4.3` remain unchecked in the roadmap and stay open until the gap-closure phases finish.
+- `Tarea 4.3` was administratively waived at Phase 8 closeout because no macOS hardware was available; it is not backed by runtime proof.
 - `PH5-BOOTSTRAP`, `PH5-SHARING`, and `PH5-SCAFFOLD` remain implemented but are reset to `Pending` for milestone-closure purposes until real verification is captured.
