@@ -26,4 +26,5 @@ It brings the repo from a macOS-only workflow to a Windows-capable workflow with
 ## Review Notes
 
 - The PR is large because local `main` was already ahead of `origin/main` with the milestone history.
-- Unrelated local work for HarmInt, TimeReversedSounds, and local tool config was intentionally excluded from the final commit on this branch.
+- The branch was cleaned of local-only config noise before opening the PR, but the upstream diff still includes previously accumulated history from local `main`, including `HarmInt` work that is not strictly part of the Windows milestone.
+- If you prefer, I can split the Windows milestone into a narrower follow-up PR with a rebased/cherry-picked history.
