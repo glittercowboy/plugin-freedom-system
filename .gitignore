@@ -1,3 +1,6 @@
+# CMake local overrides
+CMakeUserPresets.json
+
 # Build artifacts
 build/
 Builds/
@@ -21,3 +24,5 @@ prompts/
 
 # Personal todos
 TO-DOS.md
+
+.claude/system-config.json

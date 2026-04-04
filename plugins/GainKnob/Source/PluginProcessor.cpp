@@ -141,14 +141,17 @@ void GainKnobAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
         gainLinear = juce::Decibels::decibelsToGain(gainDb);
     }
 
-    // Calculate pan coefficients using constant power panning
-    // Pan range: -100 (full left) to +100 (full right)
-    // At center (0), both channels are at 0.707 (-3dB) for equal power
-    float panNormalized = panPercent / 100.0f; // Convert to -1.0 to +1.0
-    float panRadians = (panNormalized * 0.25f + 0.25f) * juce::MathConstants<float>::pi;
+    // Utility-style balance control:
+    // keep the default state transparent at PAN=0 and attenuate only the opposite side.
+    float panNormalized = juce::jlimit(-1.0f, 1.0f, panPercent / 100.0f);
 
-    float leftGain = std::cos(panRadians) * gainLinear;
-    float rightGain = std::sin(panRadians) * gainLinear;
+    float leftGain = gainLinear;
+    float rightGain = gainLinear;
+
+    if (panNormalized < 0.0f)
+        rightGain *= (1.0f + panNormalized);
+    else if (panNormalized > 0.0f)
+        leftGain *= (1.0f - panNormalized);
 
     // Apply gain and pan to stereo channels
     int numChannels = buffer.getNumChannels();

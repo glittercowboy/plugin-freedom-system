@@ -62,8 +62,8 @@ Install plugin to system folders automatically after Stage 3 completes.
 **Prerequisite:** Stage 3 validation must pass first
 
 **Installation targets:**
-- `~/Library/Audio/Plug-Ins/VST3/[PluginName].vst3`
-- `~/Library/Audio/Plug-Ins/Components/[PluginName].component`
+- `{{VST3_USER_PATH}}/[PluginName].vst3`
+- `{{AU_USER_PATH}}/[PluginName].component`
 
 **Example:**
 ```json

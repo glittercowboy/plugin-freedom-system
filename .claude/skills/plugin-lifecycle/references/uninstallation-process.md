@@ -35,8 +35,8 @@ Ask user to confirm:
 Remove [PluginName] from system folders?
 
 This will delete:
-- VST3: ~/Library/Audio/Plug-Ins/VST3/[ProductName].vst3 (2.4 MB)
-- AU: ~/Library/Audio/Plug-Ins/Components/[ProductName].component (2.4 MB)
+- VST3: {{VST3_USER_PATH}}/[ProductName].vst3 (2.4 MB)
+- AU: {{AU_USER_PATH}}/[ProductName].component (2.4 MB)
 
 Source files in plugins/[PluginName]/ will NOT be deleted.
 You can reinstall anytime with: /install-plugin [PluginName]
@@ -65,7 +65,7 @@ fi
 
 **Safety:**
 
-- Only removes from system folders (`~/Library/Audio/Plug-Ins/`)
+- Only removes from system folders (`{{PLUGINS_USER_BASE}}/`)
 - Source code in `plugins/[PluginName]/` untouched
 - Build artifacts in `build/` untouched
 
@@ -142,8 +142,8 @@ echo "✓ State verification passed"
 ✓ [PluginName] uninstalled
 
 Removed from system folders:
-- VST3: ~/Library/Audio/Plug-Ins/VST3/[ProductName].vst3 (deleted)
-- AU: ~/Library/Audio/Plug-Ins/Components/[ProductName].component (deleted)
+- VST3: {{VST3_USER_PATH}}/[ProductName].vst3 (deleted)
+- AU: {{AU_USER_PATH}}/[ProductName].component (deleted)
 
 Cache status: Cleared (Ableton + Logic)
 

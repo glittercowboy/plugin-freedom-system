@@ -18,7 +18,7 @@ preconditions:
 
 This skill handles all plugin lifecycle operations on macOS:
 
-- **Installation (Mode 1)**: Copy Release binaries to system folders (`~/Library/Audio/Plug-Ins/`)
+- **Installation (Mode 1)**: Copy Release binaries to system folders (`{{PLUGINS_USER_BASE}}/`)
 - **Uninstallation (Mode 2)**: Clean removal from system folders (preserves source code)
 - **Reset to Ideation (Mode 3)**: Remove implementation, keep idea/mockups (surgical rollback)
 - **Destroy (Mode 4)**: Complete removal with backup (nuclear option)
@@ -52,7 +52,7 @@ Determine mode by examining command (see [references/invocation-protocol.md](ref
 **IMPORTANT:** Do NOT load other mode reference files. Load only the reference file for the active mode to optimize context window usage.
 
 **Installation targets (macOS):**
-- VST3, AU: `~/Library/Audio/Plug-Ins/VST3/`, `~/Library/Audio/Plug-Ins/Components/`
+- VST3, AU: `{{VST3_USER_PATH}}/`, `{{AU_USER_PATH}}/`
 - AAX: `~/Library/Application Support/Avid/Audio/Plug-Ins/` (future)
 
 ---
@@ -221,8 +221,8 @@ After successful operations, check workflow mode before presenting decision menu
 **Creates:**
 
 - System folder installations (non-git-tracked):
-  - `~/Library/Audio/Plug-Ins/VST3/[Product].vst3`
-  - `~/Library/Audio/Plug-Ins/Components/[Product].component`
+  - `{{VST3_USER_PATH}}/[Product].vst3`
+  - `{{AU_USER_PATH}}/[Product].component`
 
 **Blocks:**
 

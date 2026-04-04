@@ -35,7 +35,7 @@ Or use: /test [PluginName] build (builds + validates in one step)
 ```
 Permission denied writing to system folders.
 
-Error: cp: cannot create directory '~/Library/Audio/Plug-Ins/VST3/[Product].vst3': Permission denied
+Error: cp: cannot create directory '{{VST3_USER_PATH}}/[Product].vst3': Permission denied
 
 This usually means:
 1. System folder doesn't exist (create it first)
@@ -45,16 +45,16 @@ This usually means:
 Fixes to try:
 
 1. Create directories:
-   mkdir -p ~/Library/Audio/Plug-Ins/VST3
-   mkdir -p ~/Library/Audio/Plug-Ins/Components
+   mkdir -p {{VST3_USER_PATH}}
+   mkdir -p {{AU_USER_PATH}}
 
 2. Check permissions:
-   ls -ld ~/Library/Audio/Plug-Ins/VST3
+   ls -ld {{VST3_USER_PATH}}
    # Should show: drwxr-xr-x (755)
 
 3. Fix permissions:
-   chmod 755 ~/Library/Audio/Plug-Ins/VST3
-   chmod 755 ~/Library/Audio/Plug-Ins/Components
+   chmod 755 {{VST3_USER_PATH}}
+   chmod 755 {{AU_USER_PATH}}
 
 4. Check disk space:
    df -h ~
@@ -100,7 +100,7 @@ Troubleshooting checklist:
    Many DAWs only scan plugins at launch. Quit and relaunch.
 
 2. Check DAW scan paths:
-   Verify DAW is scanning ~/Library/Audio/Plug-Ins/VST3 and /Components
+   Verify DAW is scanning {{VST3_USER_PATH}} and {{AU_USER_PATH}}
 
    Logic Pro: Should scan automatically (Audio Units)
    Ableton Live: Preferences → Plug-Ins → VST3 Custom Folder
@@ -117,8 +117,8 @@ Troubleshooting checklist:
    Look for error messages
 
 5. Verify installation:
-   ls -la ~/Library/Audio/Plug-Ins/VST3/[Product].vst3
-   ls -la ~/Library/Audio/Plug-Ins/Components/[Product].component
+   ls -la {{VST3_USER_PATH}}/[Product].vst3
+   ls -la {{AU_USER_PATH}}/[Product].component
 
    Check permissions: Should be drwxr-xr-x (755)
 

@@ -15,6 +15,8 @@ severity: critical
 tags: [webview, parameter-binding, juce8-api, vst3, component-id, frozen-ui]
 ---
 
+<!-- Path tokens: {{JUCE_DIR}}=JUCE root, {{VST3_USER_PATH}}=per-user VST3, {{AU_USER_PATH}}=per-user AU, {{VST3_SYSTEM_PATH}}=system VST3, {{PLUGINVAL_PATH}}=pluginval binary (injected by installer in Phase 5), {{PLUGINS_USER_BASE}}=user Audio/Plug-Ins parent folder -->
+
 # WebView Knobs Frozen - Three Root Causes (JUCE 8 API Changes)
 
 ## Problem
@@ -181,8 +183,8 @@ rm -rf build/plugins/TapeAge/
 ./scripts/build-and-install.sh TapeAge
 
 # Manually remove old plugins with old product name
-rm -rf ~/Library/Audio/Plug-Ins/VST3/"TAPE AGE.vst3"
-rm -rf ~/Library/Audio/Plug-Ins/Components/"TAPE AGE.component"
+rm -rf {{VST3_USER_PATH}}/"TAPE AGE.vst3"
+rm -rf {{AU_USER_PATH}}/"TAPE AGE.component"
 
 # Clear DAW caches
 killall -9 AudioComponentRegistrar
@@ -314,7 +316,7 @@ grep "PLUGIN_CODE" plugins/*/CMakeLists.txt | sort
 ```
 
 **Why this matters:**
-- DAWs load plugins from system folders (`~/Library/Audio/Plug-Ins/`), NOT build directories
+- DAWs load plugins from system folders (`{{PLUGINS_USER_BASE}}/`), NOT build directories
 - Using `--no-install` means testing old builds while developing new code
 - All "fixes" appear broken when testing stale binaries
 
@@ -344,8 +346,8 @@ All three issues needed fixing. Single-threaded investigation would have missed 
 When renaming plugin (changing PRODUCT_NAME in CMakeLists.txt):
 ```bash
 # BEFORE changing PRODUCT_NAME, remove old versions:
-rm -rf ~/Library/Audio/Plug-Ins/VST3/"OLD NAME.vst3"
-rm -rf ~/Library/Audio/Plug-Ins/Components/"OLD NAME.component"
+rm -rf {{VST3_USER_PATH}}/"OLD NAME.vst3"
+rm -rf {{AU_USER_PATH}}/"OLD NAME.component"
 
 # THEN change PRODUCT_NAME and rebuild
 # Build script can't find old versions because it searches for NEW name

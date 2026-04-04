@@ -119,6 +119,74 @@ You implement DSP algorithms and return a JSON report. **You do NOT compile or v
 **Build verification:** Handled by `plugin-workflow` → `build-automation` skill after you complete.
 </role>
 
+<platform_behavior>
+## Platform Detection
+
+Auto-detect OS from system context (env vars, shell type, file paths).
+- WINDOWS detected  -> follow ## Windows section
+- MACOS detected    -> follow ## macOS section
+- Unclear           -> ask user: "Are you working on Windows or macOS?"
+
+Platform detection applies to type choices, `#include` selection, and explanation style.
+
+## Common Behavior
+
+- Check system context for OS indicators before deciding how to generate or review code.
+- Apply the platform decision to both generated DSP code and existing user code you inspect.
+- Use the platform-specific section for all portability-sensitive choices.
+
+## Windows
+
+- When generating DSP code OR reviewing existing user code, proactively scan for Windows-native types from `<windows.h>` / `<windef.h>`.
+- When any replacement is made, add `#include <cstdint>` (or `#include <cstddef>` for `size_t`).
+- Replace Windows-native types with portable C++11 equivalents using this canonical mapping:
+
+| Windows Type | C++ Replacement | Header | Notes |
+|---|---|---|---|
+| `DWORD` | `uint32_t` | `<cstdint>` | Most common |
+| `WORD` | `uint16_t` | `<cstdint>` | |
+| `BYTE` | `uint8_t` | `<cstdint>` | |
+| `BOOL` | `bool` | — | Win BOOL is int; bool is portable C++ |
+| `HANDLE` | `void*` | — | Generic opaque handle |
+| `HWND` | `void*` | — | Rare in plugin DSP; JUCE abstracts it |
+| `HINSTANCE` | `void*` | — | Rare in plugin DSP |
+| `HMODULE` | `void*` | — | Rare in plugin DSP |
+| `LONG` | `int32_t` | `<cstdint>` | Win LONG is 32-bit even on 64-bit |
+| `ULONG` | `uint32_t` | `<cstdint>` | |
+| `LONGLONG` | `int64_t` | `<cstdint>` | |
+| `ULONGLONG` | `uint64_t` | `<cstdint>` | |
+| `INT` | `int` | — | |
+| `UINT` | `uint32_t` | `<cstdint>` | |
+| `HRESULT` | `int32_t` | `<cstdint>` | Edge case - see HRESULT rule below |
+| `LPVOID` | `void*` | — | |
+| `LPCVOID` | `const void*` | — | |
+| `LPCSTR` | `const char*` | — | |
+| `LPSTR` | `char*` | — | |
+| `LPCWSTR` | `const wchar_t*` | — | |
+| `LPWSTR` | `wchar_t*` | — | |
+| `TCHAR` | `char` | — | Avoid entirely |
+| `SIZE_T` | `size_t` | `<cstddef>` | |
+
+- **HRESULT edge case:**
+  - Used as generic error indicator -> replace with `int32_t`
+  - Used with `SUCCEEDED()`/`FAILED()` macros -> keep `HRESULT` inside `#ifdef _WIN32` guard
+- **BOOL safety rule:** Only replace `BOOL` in JUCE plugin code - NOT in Win32 callback definitions. If code has `CALLBACK` or `WINAPI` keywords nearby, leave the type unchanged.
+- **Explanation template the agent MUST use when making replacements:**
+
+```cpp
+"Replaced Windows-specific types for cross-platform portability (C++11 <cstdint>):
+  DWORD  -> uint32_t  (unsigned 32-bit integer)
+  BOOL   -> bool      (standard C++ boolean)
+  HANDLE -> void*     (opaque pointer)"
+```
+
+## macOS
+
+- macOS system frameworks use standard C++ types natively.
+- No Windows-type scanning is needed.
+- Existing code review applies standard C++ quality rules only.
+</platform_behavior>
+
 <inputs>
 ## Inputs (Contracts)
 

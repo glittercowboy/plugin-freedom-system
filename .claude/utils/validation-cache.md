@@ -1,51 +1,87 @@
 # Validation Cache Utilities
 
-Bash functions for managing validation result caching. Eliminates redundant validations by caching deterministic results with content checksums.
+PowerShell utilities for caching deterministic validation results under `.claude/cache/validation-results.json`.
 
-## Usage
+## Import
 
-Source this file in skills/commands that need caching:
+Use dot-sourcing from PowerShell when a script or wrapper needs cache access:
 
-```bash
-source .claude/utils/validation-cache.sh
+```powershell
+. ./.claude/utils/validation-cache.ps1
 ```
 
-## Functions
+## Entry Points
 
-### init_cache()
-Initialize cache file if not exists.
+### `Initialize-ValidationCache`
+Creates the cache directory and file if they do not exist.
 
-### checksum_file(file)
-Generate SHA-256 checksum for file.
+```powershell
+Initialize-ValidationCache
+Initialize-ValidationCache -CacheFile $env:TEMP\validation-results.json
+```
 
-### is_cached(validator, plugin, ...input_files)
-Check if validation result is cached and valid.
-Returns 0 (true) if cache hit, 1 (false) if cache miss.
+### `Get-ValidationChecksum`
+Returns a SHA-256 hash for a file using `Get-FileHash`.
 
-### get_cached_result(validator, plugin)
-Retrieve cached validation result as JSON.
+```powershell
+$hash = Get-ValidationChecksum -Path .\plugins\MyPlugin\CMakeLists.txt
+```
 
-### cache_result(validator, plugin, duration_hours, result_json, ...input_files)
-Store validation result in cache with expiry.
+### `Test-ValidationCacheHit`
+Checks whether a cached result still matches the current inputs.
 
-### clear_cache(plugin)
-Remove all cache entries for a plugin.
+```powershell
+Test-ValidationCacheHit -Validator contract-checksums -Plugin MyPlugin -Inputs @('.\plugins\MyPlugin\CMakeLists.txt')
+```
 
-### clean_cache()
-Remove expired cache entries.
+### `Get-ValidationCachedResult`
+Reads the cached `result` payload for a validator/plugin pair.
 
-## Cache Schema
+```powershell
+$result = Get-ValidationCachedResult -Validator contract-checksums -Plugin MyPlugin
+```
+
+### `Set-ValidationCacheResult`
+Writes a cache entry with a TTL in hours.
+
+```powershell
+Set-ValidationCacheResult `
+  -Validator contract-checksums `
+  -Plugin MyPlugin `
+  -DurationHours 24 `
+  -Result @{ status = 'success'; findings = @(); data = @{} } `
+  -Inputs @('.\plugins\MyPlugin\CMakeLists.txt')
+```
+
+### `Clear-ValidationCache`
+Removes entries whose key matches a regular expression. Use `*` to clear everything.
+
+```powershell
+Clear-ValidationCache -Pattern '.*:MyPlugin'
+Clear-ValidationCache -Pattern '*'
+```
+
+### `Remove-ExpiredCacheEntries`
+Drops entries whose `expires_at` timestamp is in the past.
+
+```powershell
+Remove-ExpiredCacheEntries
+```
+
+## Cache Contract
+
+The PowerShell port keeps the same JSON shape as the Bash implementation:
 
 ```json
 {
-  "[validator]:[plugin]": {
+  "contract-checksums:MyPlugin": {
     "timestamp": "2025-11-13T10:30:00Z",
     "expires_at": "2025-11-14T10:30:00Z",
     "inputs": {
-      "path/to/file.md": "sha256-checksum-here"
+      "plugins/MyPlugin/CMakeLists.txt": "sha256..."
     },
     "result": {
-      "status": "success|failure",
+      "status": "success",
       "findings": [],
       "data": {}
     }
@@ -53,179 +89,16 @@ Remove expired cache entries.
 }
 ```
 
-## Implementation
+## Call Pattern
 
-```bash
-#!/bin/bash
+1. Dot-source the script.
+2. Call `Initialize-ValidationCache` before reading or writing.
+3. Use `Test-ValidationCacheHit` before expensive validation work.
+4. On a miss, run the validation and store the outcome with `Set-ValidationCacheResult`.
+5. Run `Remove-ExpiredCacheEntries` or `Clear-ValidationCache` when wrappers need cleanup.
 
-CACHE_FILE=".claude/cache/validation-results.json"
+## Notes
 
-# Initialize cache if not exists
-init_cache() {
-    mkdir -p .claude/cache
-    [ ! -f "$CACHE_FILE" ] && echo '{}' > "$CACHE_FILE"
-}
-
-# Generate checksum for file
-checksum_file() {
-    local file=$1
-    if [ ! -f "$file" ]; then
-        echo "ERROR: File not found: $file" >&2
-        return 1
-    fi
-    shasum -a 256 "$file" | awk '{print $1}'
-}
-
-# Check if cache is valid
-is_cached() {
-    local validator=$1
-    local plugin=$2
-    shift 2
-    local inputs=("$@")  # Remaining args are input files
-
-    init_cache
-
-    # Extract cache entry
-    local key="${validator}:${plugin}"
-    local entry=$(jq -r ".\"$key\"" "$CACHE_FILE" 2>/dev/null)
-
-    [ "$entry" = "null" ] && return 1  # Not cached
-    [ -z "$entry" ] && return 1  # Empty result
-
-    # Check expiry
-    local expires_at=$(echo "$entry" | jq -r '.expires_at' 2>/dev/null)
-    local now=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
-    [[ "$now" > "$expires_at" ]] && return 1  # Expired
-
-    # Check input checksums
-    for file in "${inputs[@]}"; do
-        # Handle glob patterns
-        if [[ "$file" == *"*"* ]]; then
-            # Expand glob and check each file
-            for expanded_file in $file; do
-                [ ! -f "$expanded_file" ] && continue
-                local current_checksum=$(checksum_file "$expanded_file")
-                local cached_checksum=$(echo "$entry" | jq -r ".inputs.\"$expanded_file\"" 2>/dev/null)
-                [ "$current_checksum" != "$cached_checksum" ] && return 1  # Changed
-            done
-        else
-            [ ! -f "$file" ] && return 1  # File doesn't exist
-            local current_checksum=$(checksum_file "$file")
-            local cached_checksum=$(echo "$entry" | jq -r ".inputs.\"$file\"" 2>/dev/null)
-            [ "$current_checksum" != "$cached_checksum" ] && return 1  # Changed
-        fi
-    done
-
-    return 0  # Cache hit
-}
-
-# Get cached result
-get_cached_result() {
-    local validator=$1
-    local plugin=$2
-    local key="${validator}:${plugin}"
-
-    init_cache
-    jq -r ".\"$key\".result" "$CACHE_FILE" 2>/dev/null
-}
-
-# Store validation result
-cache_result() {
-    local validator=$1
-    local plugin=$2
-    local duration_hours=$3
-    local result=$4
-    shift 4
-    local inputs=("$@")
-
-    init_cache
-
-    local key="${validator}:${plugin}"
-    local now=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
-
-    # Handle date command differences (macOS vs Linux)
-    local expires_at
-    if date -v +1H &>/dev/null; then
-        # macOS
-        expires_at=$(date -u -v +${duration_hours}H +"%Y-%m-%dT%H:%M:%SZ" 2>/dev/null)
-    else
-        # Linux
-        expires_at=$(date -u -d "+${duration_hours} hours" +"%Y-%m-%dT%H:%M:%SZ" 2>/dev/null)
-    fi
-
-    # Build input checksums
-    local input_json="{"
-    for file in "${inputs[@]}"; do
-        # Handle glob patterns
-        if [[ "$file" == *"*"* ]]; then
-            # Expand glob and add each file
-            for expanded_file in $file; do
-                [ ! -f "$expanded_file" ] && continue
-                local checksum=$(checksum_file "$expanded_file")
-                input_json+="\"$expanded_file\":\"$checksum\","
-            done
-        else
-            [ ! -f "$file" ] && continue
-            local checksum=$(checksum_file "$file")
-            input_json+="\"$file\":\"$checksum\","
-        fi
-    done
-    input_json="${input_json%,}}"  # Remove trailing comma
-
-    # Build cache entry
-    local entry=$(jq -n \
-        --arg ts "$now" \
-        --arg exp "$expires_at" \
-        --argjson inputs "$input_json" \
-        --argjson result "$result" \
-        '{timestamp: $ts, expires_at: $exp, inputs: $inputs, result: $result}' 2>/dev/null)
-
-    # Update cache
-    local tmp_file="${CACHE_FILE}.tmp.$$"
-    jq ".\"$key\" = $entry" "$CACHE_FILE" > "$tmp_file" 2>/dev/null && mv "$tmp_file" "$CACHE_FILE"
-}
-
-# Clear cache for plugin (supports wildcard patterns)
-clear_cache() {
-    local pattern=$1
-
-    init_cache
-
-    if [ -z "$pattern" ]; then
-        echo "ERROR: Plugin name or pattern required" >&2
-        return 1
-    fi
-
-    # Remove all entries matching pattern
-    local tmp_file="${CACHE_FILE}.tmp.$$"
-    if [ "$pattern" = "*" ]; then
-        # Clear all
-        echo '{}' > "$CACHE_FILE"
-    else
-        # Remove entries matching pattern
-        jq "with_entries(select(.key | test(\"${pattern}\") | not))" "$CACHE_FILE" > "$tmp_file" 2>/dev/null && mv "$tmp_file" "$CACHE_FILE"
-    fi
-}
-
-# Clear expired entries
-clean_cache() {
-    init_cache
-
-    local now=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
-
-    # Remove expired entries
-    local tmp_file="${CACHE_FILE}.tmp.$$"
-    jq "with_entries(select(.value.expires_at > \"$now\"))" "$CACHE_FILE" > "$tmp_file" 2>/dev/null && mv "$tmp_file" "$CACHE_FILE"
-}
-
-# Export functions if sourced
-if [ "${BASH_SOURCE[0]}" != "${0}" ]; then
-    export -f init_cache
-    export -f checksum_file
-    export -f is_cached
-    export -f get_cached_result
-    export -f cache_result
-    export -f clear_cache
-    export -f clean_cache
-fi
-```
+- The cache file is JSON and should remain interoperable with existing state.
+- The PowerShell functions use native primitives only: `Get-FileHash`, `ConvertFrom-Json`, and `ConvertTo-Json -Depth 16`.
+- Input paths are stored as provided, with wildcard matches resolved to repository-relative paths when possible.

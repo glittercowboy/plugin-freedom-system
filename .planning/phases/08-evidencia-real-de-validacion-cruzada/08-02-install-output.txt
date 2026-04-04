@@ -1,0 +1,36 @@
+==> Bootstrapping EvidenceBootstrap0802 on Windows
+[INFO] Windows sharing uses Codex junctions, Copilot config updates, and Gemini probing.
+==> Git preflight
+[OK] Git preflight already satisfied.
+==> CMake preflight
+[OK] CMake preflight already satisfied.
+==> Build toolchain preflight
+[OK] Build toolchain preflight already satisfied.
+==> JUCE preflight
+[OK] JUCE preflight already satisfied.
+==> Multi-agent sharing setup
+[INFO] $ C:\Program Files\PowerShell\7\pwsh.exe -File D:\ProyectosDesarrollo\plugin-freedom-system\scripts\setup-sharing.ps1 -ProjectRoot D:\ProyectosDesarrollo\plugin-freedom-system -UserHome C:\Users\Facu
+[OK] Multi-agent sharing setup complete.
+==> Preflight summary
+[INFO] Platform: Windows
+[INFO] Plugin: EvidenceBootstrap0802 -> plugins/EvidenceBootstrap0802 (Effect)
+[INFO] Company: EvidenceLab
+[INFO] Git: git version 2.47.1.windows.1
+[INFO] CMake: cmake version 4.2.1
+[INFO] JUCE path: C:\SDKs\JUCE
+[INFO] CMake preset: cmake --preset windows-vs2022
+==> Plugin scaffold generation
+[INFO] Syncing workspace manifest: D:\ProyectosDesarrollo\plugin-freedom-system\plugins\EvidenceBootstrap0802\PLUGINS.md
+[OK] Workspace manifest refreshed: D:\ProyectosDesarrollo\plugin-freedom-system\plugins\EvidenceBootstrap0802\PLUGINS.md
+[OK] Isolated build entrypoint: D:\ProyectosDesarrollo\plugin-freedom-system\plugins\EvidenceBootstrap0802\workspace-build
+[OK] Added 'EvidenceBootstrap0802' to root PLUGINS.md
+[OK] Plugin scaffold generation complete.
+==> Copilot skill directory registration
+[OK] Registered Copilot skill directory: D:\ProyectosDesarrollo\plugin-freedom-system\plugins\EvidenceBootstrap0802\.claude\skills
+[OK] Added Copilot trusted folder: D:\ProyectosDesarrollo\plugin-freedom-system\plugins\EvidenceBootstrap0802
+[OK] Copilot skill directory registration complete.
+==> WebView2 package preflight
+[OK] WebView2 package preflight already satisfied.
+==> CMake configure validation
+[OK] CMake configure validation already satisfied.
+[OK] Bootstrap complete for EvidenceBootstrap0802.

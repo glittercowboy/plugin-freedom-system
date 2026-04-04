@@ -1,0 +1,77 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 22,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "windows-vs2022",
+      "displayName": "Windows Visual Studio 2022",
+      "generator": "Visual Studio 17 2022",
+      "architecture": "x64",
+      "binaryDir": "${sourceDir}/build/windows-vs2022",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      },
+      "cacheVariables": {
+        "JUCE_PATH": "C:/SDKs/JUCE",
+        "CMAKE_CONFIGURATION_TYPES": "Release",
+        "JUCE_WEBVIEW2_PACKAGE_LOCATION": "$env{LOCALAPPDATA}/PackageManagement/NuGet/Packages"
+      }
+    },
+    {
+      "name": "windows-ninja-multi",
+      "displayName": "Windows Ninja Multi-Config",
+      "generator": "Ninja Multi-Config",
+      "binaryDir": "${sourceDir}/build/windows-ninja-multi",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      },
+      "cacheVariables": {
+        "JUCE_PATH": "C:/SDKs/JUCE",
+        "CMAKE_CONFIGURATION_TYPES": "Release",
+        "JUCE_WEBVIEW2_PACKAGE_LOCATION": "$env{LOCALAPPDATA}/PackageManagement/NuGet/Packages"
+      }
+    },
+    {
+      "name": "macos-default",
+      "displayName": "macOS Xcode",
+      "generator": "Xcode",
+      "binaryDir": "${sourceDir}/build/macos-xcode",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Darwin"
+      },
+      "cacheVariables": {
+        "JUCE_PATH": "/Applications/JUCE"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "build-gainknob-vs",
+      "configurePreset": "windows-vs2022",
+      "configuration": "Release",
+      "targets": ["GainKnob_VST3"]
+    },
+    {
+      "name": "build-gainknob-ninja",
+      "configurePreset": "windows-ninja-multi",
+      "configuration": "Release",
+      "targets": ["GainKnob_VST3"]
+    },
+    {
+      "name": "build-gainknob-mac",
+      "configurePreset": "macos-default",
+      "configuration": "Release",
+      "targets": ["GainKnob_VST3"]
+    }
+  ]
+}

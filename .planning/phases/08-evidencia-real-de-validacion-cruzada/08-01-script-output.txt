@@ -1,0 +1,42 @@
+
+=== Phase 1: Prerequisites ===
+  [PASS] cmake cmake version 4.2.1
+  [PASS] pluginval found: C:\Users\Facu\AppData\Local\Programs\pluginval\pluginval.exe
+  [PASS] WebView2 Runtime detected in registry
+  [PASS] Phase 1 complete
+
+=== Phase 2: CMake Configure (windows-vs2022) ===
+  [INFO] Running: cmake --preset windows-vs2022
+    -- Selecting Windows SDK version 10.0.26100.0 to target Windows 10.0.26200.
+    -- JUCE path: C:/SDKs/JUCE
+    -- VST3 destination: C:/Users/Facu/AppData/Local/Programs/Common/VST3
+    -- Configuring juceaide
+    -- Building juceaide
+    -- Exporting juceaide
+    -- Testing juceaide
+    -- Finished setting up juceaide
+    -- Configuring done (2.7s)
+    -- Generating done (3.0s)
+    -- Build files have been written to: D:/ProyectosDesarrollo/plugin-freedom-system/build/windows-vs2022
+  [PASS] cmake --preset windows-vs2022 succeeded
+
+=== Phase 3: Build GainKnob_VST3 (build-gainknob-vs) ===
+  [INFO] Running: cmake --build --preset build-gainknob-vs
+    Versión de MSBuild 17.13.19+0d9f5a35a para .NET Framework
+    
+      Checking File Globs
+      1>Checking Build System
+      GainKnob_rc_lib.vcxproj -> D:\ProyectosDesarrollo\plugin-freedom-system\build\windows-vs2022\plugins\GainKnob\GainKnob_rc_lib.dir\Release\GainKnob_rc_lib.lib
+      GainKnob_UIResources.vcxproj -> D:\ProyectosDesarrollo\plugin-freedom-system\build\windows-vs2022\plugins\GainKnob\Release\GainKnob_UIResources.lib
+      GainKnob.vcxproj -> D:\ProyectosDesarrollo\plugin-freedom-system\build\windows-vs2022\plugins\GainKnob\GainKnob_artefacts\Release\GainKnob_SharedCode.lib
+      GainKnob_vst3_helper.vcxproj -> D:\ProyectosDesarrollo\plugin-freedom-system\build\windows-vs2022\plugins\GainKnob\Release\GainKnob_vst3_helper.exe
+      GainKnob_VST3.vcxproj -> D:\ProyectosDesarrollo\plugin-freedom-system\build\windows-vs2022\plugins\GainKnob\GainKnob_artefacts\Release\VST3\GainKnob.vst3\Contents\x86_64-win\GainKnob.vst3
+      removing moduleinfo.json
+      creating D:/ProyectosDesarrollo/plugin-freedom-system/build/windows-vs2022/plugins/GainKnob/GainKnob_artefacts/Release/VST3/GainKnob.vst3
+  [PASS] VST3 artifact found: D:\ProyectosDesarrollo\plugin-freedom-system\build\windows-vs2022\plugins\GainKnob\GainKnob_artefacts\Release\VST3\GainKnob.vst3
+
+=== Phase 4: Install GainKnob.vst3 ===
+  [FAIL] Could not create C:\Users\Facu\AppData\Local\Programs\Common\VST3: Access to the path 'C:\Users\Facu\AppData\Local\Programs\Common\VST3' is denied.
+
+STOP: Phase 4 failed — review output above and consult user before proceeding.
+  Detail: Cannot create VST3 install directory: Access to the path 'C:\Users\Facu\AppData\Local\Programs\Common\VST3' is denied.

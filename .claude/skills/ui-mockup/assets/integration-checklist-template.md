@@ -208,7 +208,7 @@ cmake --build . --parallel
 ```bash
 # Install plugin (macOS)
 cp -r ./build/plugins/[PluginName]/[PluginName]_artefacts/Debug/VST3/[ProductName].vst3 \
-      ~/Library/Audio/Plug-Ins/VST3/
+      {{VST3_USER_PATH}}/
 
 # Or use /install-plugin command
 ```

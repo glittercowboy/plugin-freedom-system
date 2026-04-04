@@ -40,29 +40,29 @@ JUCE (Jules' Utility Class Extensions) is a cross-platform C++ framework for bui
 
 2. **Extract to standard location:**
 
-   **macOS/Linux:**
+   **Windows:**
+   - Extract zip to `C:\SDKs\JUCE` (recommended — used by project installer)
+   - Or use your preferred location (e.g., `C:\Development\JUCE`)
+
+   **macOS/Linux (macOS-specific paths):**
    ```bash
    cd ~
    unzip ~/Downloads/juce-8.0.3-*.zip
    mv juce-8.0.3-* JUCE
    ```
 
-   **Windows:**
-   - Extract zip to `C:\JUCE`
-   - Or use your preferred location (e.g., `C:\Development\JUCE`)
-
 3. **Verify installation:**
 
    Check that the modules directory exists:
 
-   **macOS/Linux:**
-   ```bash
-   ls ~/JUCE/modules/juce_core/juce_core.h
-   ```
-
    **Windows:**
    ```powershell
-   dir C:\JUCE\modules\juce_core\juce_core.h
+   dir C:\SDKs\JUCE\modules\juce_core\juce_core.h
+   ```
+
+   **macOS/Linux (macOS-specific — `~/JUCE` is a macOS convention, not universal):**
+   ```bash
+   ls ~/JUCE/modules/juce_core/juce_core.h
    ```
 
    If this file exists, JUCE is installed correctly.
@@ -81,8 +81,14 @@ JUCE (Jules' Utility Class Extensions) is a cross-platform C++ framework for bui
 
 **Steps:**
 
+**Windows:**
+```powershell
+# Clone JUCE repository to recommended location
+git clone --branch 8.0.3 https://github.com/juce-framework/JUCE.git C:\SDKs\JUCE
+```
+
+**macOS/Linux (macOS-specific — `~/JUCE` is a macOS/Linux convention):**
 ```bash
-# Clone JUCE repository
 cd ~
 git clone --branch 8.0.3 https://github.com/juce-framework/JUCE.git
 
@@ -90,7 +96,12 @@ git clone --branch 8.0.3 https://github.com/juce-framework/JUCE.git
 git clone https://github.com/juce-framework/JUCE.git
 ```
 
-**Verify:**
+**Verify (Windows):**
+```powershell
+dir C:\SDKs\JUCE\modules\juce_core\juce_core.h
+```
+
+**Verify (macOS/Linux — macOS-specific):**
 ```bash
 ls ~/JUCE/modules/juce_core/juce_core.h
 ```
@@ -117,27 +128,19 @@ yay -S juce
 
 The system-setup skill checks these locations in order:
 
-1. **`~/JUCE`** (user home directory)
-   - Recommended for single-user systems
-   - No sudo required for updates
-   - Most common location
+### Windows (checked first on Windows hosts)
 
-2. **`/Applications/JUCE`** (macOS only)
-   - System-wide installation
-   - Requires sudo for updates
-   - Alternative for shared systems
+1. **`C:\SDKs\JUCE`** — project installer default, no elevated permissions required
+2. **`C:\JUCE`** — alternative common location
+3. **`C:\Development\JUCE`** — alternative for developer machines
 
-3. **`/usr/local/JUCE`** (macOS/Linux)
-   - System-wide installation
-   - Requires sudo for updates
-   - Alternative for shared systems
+### macOS/Linux (macOS-specific — checked only on non-Windows hosts)
 
-4. **`C:\JUCE`** (Windows)
-   - Recommended Windows location
-   - Easy to remember and access
-   - No special permissions needed
+1. **`~/JUCE`** (user home directory) — most common macOS/Linux location, no sudo required
+2. **`/Applications/JUCE`** — macOS system install
+3. **`/usr/local/JUCE`** — alternative macOS/Linux system-wide install, requires sudo
 
-**Custom locations are supported** - the setup skill will ask for the path if JUCE isn't found in standard locations.
+**Custom locations are supported** — the setup skill will ask for the path if JUCE isn't found in standard locations.
 
 ---
 
@@ -158,16 +161,18 @@ The system-setup skill parses these files to ensure version ≥ 8.0.0.
 
 **Manual version check:**
 
-**macOS/Linux:**
+**Windows:**
+```powershell
+Select-String -Path "C:\SDKs\JUCE\modules\juce_core\system\juce_StandardHeader.h" -Pattern "JUCE_MAJOR_VERSION"
+Select-String -Path "C:\SDKs\JUCE\modules\juce_core\system\juce_StandardHeader.h" -Pattern "JUCE_MINOR_VERSION"
+Select-String -Path "C:\SDKs\JUCE\modules\juce_core\system\juce_StandardHeader.h" -Pattern "JUCE_BUILDNUMBER"
+```
+
+**macOS/Linux (macOS-specific paths — `~/JUCE` is a macOS convention):**
 ```bash
 grep "JUCE_MAJOR_VERSION" ~/JUCE/modules/juce_core/system/juce_StandardHeader.h
 grep "JUCE_MINOR_VERSION" ~/JUCE/modules/juce_core/system/juce_StandardHeader.h
 grep "JUCE_BUILDNUMBER" ~/JUCE/modules/juce_core/system/juce_StandardHeader.h
-```
-
-**Windows:**
-```powershell
-Select-String -Path "C:\JUCE\modules\juce_core\system\juce_StandardHeader.h" -Pattern "JUCE_MAJOR_VERSION"
 ```
 
 **Expected output:**
@@ -225,6 +230,13 @@ JUCE 8.x uses CMake as its primary build system. The Plugin Freedom System relie
 
 **Verify CMake can find JUCE:**
 
+**Windows (PowerShell):**
+```powershell
+# Run CMake test pointing to JUCE install
+cmake -S . -B build-test -DJUCE_PATH="C:\SDKs\JUCE" -G "Visual Studio 17 2022"
+```
+
+**macOS/Linux (bash — macOS-specific paths):**
 ```bash
 # Create test CMakeLists.txt
 cat > /tmp/test-juce.cmake <<'EOF'
@@ -242,8 +254,8 @@ else()
 endif()
 EOF
 
-# Run CMake (replace /path/to/JUCE with actual path)
-cmake -S /tmp -B /tmp/build-test -DJUCE_PATH=/Users/lex/JUCE
+# Run CMake (replace /path/to/JUCE with actual path, e.g. ~/JUCE on macOS)
+cmake -S /tmp -B /tmp/build-test -DJUCE_PATH=<your-juce-path>
 ```
 
 **Expected output:**
@@ -262,20 +274,26 @@ If you see "JUCE not found", check:
 
 ### From Direct Download
 
+**Windows:**
+1. **Download new version** from https://github.com/juce-framework/JUCE/releases
+2. **Extract** to `C:\SDKs\JUCE` (replacing the previous installation)
+3. **Verify version:**
+   ```powershell
+   Select-String -Path "C:\SDKs\JUCE\modules\juce_core\system\juce_StandardHeader.h" -Pattern "JUCE_MAJOR_VERSION"
+   ```
+4. **Update system-config.json:** Re-run `/setup`
+
+**macOS/Linux (macOS-specific — `~/JUCE` is a macOS/Linux convention):**
 1. **Backup current installation (if customized):**
    ```bash
    mv ~/JUCE ~/JUCE-backup-$(date +%Y%m%d)
    ```
-
 2. **Download new version** (see Method 1 above)
-
 3. **Extract to JUCE location**
-
 4. **Verify version:**
    ```bash
    grep "JUCE_MAJOR_VERSION" ~/JUCE/modules/juce_core/system/juce_StandardHeader.h
    ```
-
 5. **Update system-config.json:**
    ```bash
    # Re-run setup to update config
@@ -284,6 +302,16 @@ If you see "JUCE not found", check:
 
 ### From Git Clone
 
+**Windows:**
+```powershell
+cd C:\SDKs\JUCE
+
+# Update to latest release
+git fetch --tags
+git checkout 8.0.3
+```
+
+**macOS/Linux (macOS-specific — `~/JUCE` is a macOS/Linux convention):**
 ```bash
 cd ~/JUCE
 
@@ -302,8 +330,21 @@ git pull
 
 ## Multiple JUCE Versions
 
-You can maintain multiple JUCE versions for different projects:
+You can maintain multiple JUCE versions for different projects.
 
+**Windows example:**
+```powershell
+# Install multiple versions
+C:\SDKs\JUCE-8.0.3\
+C:\SDKs\JUCE-8.0.2\
+C:\SDKs\JUCE-7.0.5\  # For legacy projects
+
+# Use directory junctions to point to active version (no admin required)
+Remove-Item C:\SDKs\JUCE -ErrorAction SilentlyContinue
+New-Item -ItemType Junction -Path C:\SDKs\JUCE -Target C:\SDKs\JUCE-8.0.3
+```
+
+**macOS/Linux example (macOS-specific — `~` paths are macOS/Linux convention):**
 ```bash
 # Install multiple versions
 ~/JUCE-8.0.3/
@@ -315,19 +356,24 @@ ln -sf ~/JUCE-8.0.3 ~/JUCE
 ```
 
 **Update system-config.json** to point to the active version:
+
+*Windows:*
 ```json
 {
-  "juce_path": "/Users/lex/JUCE-8.0.3",
+  "juce_path": "C:\\SDKs\\JUCE-8.0.3",
   "juce_version": "8.0.3"
 }
 ```
 
-**To switch versions:**
-```bash
-rm ~/JUCE
-ln -sf ~/JUCE-8.0.2 ~/JUCE
-/setup  # Re-validate
+*macOS/Linux (macOS-specific):*
+```json
+{
+  "juce_path": "/Users/<your-username>/JUCE-8.0.3",
+  "juce_version": "8.0.3"
+}
 ```
+
+**To switch versions, re-run `/setup`** to reconfigure and validate.
 
 ---
 
@@ -341,26 +387,36 @@ Projucer is JUCE's IDE for creating and managing projects. The Plugin Freedom Sy
 
 **Build Projucer:**
 
-**macOS/Linux:**
+**macOS (macOS-specific):**
 ```bash
-cd ~/JUCE/extras/Projucer/Builds/MacOSX  # or Linux/Makefile
-xcodebuild -configuration Release  # macOS
-# or: make CONFIG=Release  # Linux
+cd ~/JUCE/extras/Projucer/Builds/MacOSX
+xcodebuild -configuration Release
+```
+
+**Linux:**
+```bash
+cd ~/JUCE/extras/Projucer/Builds/LinuxMakefile
+make CONFIG=Release
 ```
 
 **Windows:**
-Open `JUCE/extras/Projucer/Builds/VisualStudio2022/Projucer.sln` in Visual Studio and build.
+Open `C:\SDKs\JUCE\extras\Projucer\Builds\VisualStudio2022\Projucer.sln` in Visual Studio and build.
 
 **Run Projucer:**
+
+**macOS (macOS-specific):**
 ```bash
-# macOS
 open ~/JUCE/extras/Projucer/Builds/MacOSX/build/Release/Projucer.app
+```
 
-# Linux
+**Linux:**
+```bash
 ~/JUCE/extras/Projucer/Builds/Linux/build/Projucer
+```
 
-# Windows
-JUCE\extras\Projucer\Builds\VisualStudio2022\x64\Release\Projucer.exe
+**Windows:**
+```
+C:\SDKs\JUCE\extras\Projucer\Builds\VisualStudio2022\x64\Release\Projucer.exe
 ```
 
 ---
@@ -396,16 +452,24 @@ JUCE\extras\Projucer\Builds\VisualStudio2022\x64\Release\Projucer.exe
 
 ### "Permission denied" when updating JUCE
 
-**Cause:** JUCE installed in system directory (e.g., `/usr/local/JUCE`).
+**Cause:** JUCE installed in a protected directory.
 
-**Solution:**
+**Windows solution:**
+```powershell
+# No elevation needed for C:\SDKs\JUCE
+Remove-Item -Recurse "C:\SDKs\JUCE"
+Expand-Archive -Path "$env:TEMP\juce-8.0.3-windows.zip" -DestinationPath "C:\SDKs"
+Rename-Item "C:\SDKs\juce-8.0.3-windows" "JUCE"
+```
+
+**macOS/Linux solution (macOS-specific — uses `sudo` for `/usr/local/JUCE`):**
 ```bash
 # Use sudo for system installations
 sudo rm -rf /usr/local/JUCE
 sudo unzip juce-8.0.3-*.zip -d /usr/local/
 sudo mv /usr/local/juce-8.0.3-* /usr/local/JUCE
 
-# Or reinstall to user directory (no sudo needed)
+# Or reinstall to user directory (no sudo needed — macOS/Linux)
 unzip juce-8.0.3-*.zip -d ~/
 mv ~/juce-8.0.3-* ~/JUCE
 /setup  # Update config
@@ -437,8 +501,8 @@ mv ~/juce-8.0.3-* ~/JUCE
 - **Xcode CLI Tools required** - JUCE uses Apple's compiler toolchain
 - **Recommended location:** `~/JUCE`
 - **Audio plugins require code signing** for distribution (not development)
-- **VST3 plugins install to:** `~/Library/Audio/Plug-Ins/VST3/`
-- **AU plugins install to:** `~/Library/Audio/Plug-Ins/Components/`
+- **VST3 plugins install to:** `{{VST3_USER_PATH}}/`
+- **AU plugins install to:** `{{AU_USER_PATH}}/`
 
 ### Linux
 
@@ -449,10 +513,11 @@ mv ~/juce-8.0.3-* ~/JUCE
 
 ### Windows
 
-- **Visual Studio required** - JUCE uses MSVC compiler
-- **Recommended location:** `C:\JUCE`
-- **VST3 plugins install to:** `C:\Program Files\Common Files\VST3\`
-- **Build requires "Desktop development with C++" workload in Visual Studio
+- **Visual Studio required** — JUCE uses MSVC compiler
+- **Recommended location:** `C:\SDKs\JUCE` (project installer default)
+- **VST3 plugins install to:** `%LOCALAPPDATA%\Programs\Common\VST3\` (no UAC required)
+- **Build requires "Desktop development with C++"** workload in Visual Studio
+- **AU format not available on Windows** — excluded by `WIN32` guard in CMakeLists
 
 ---
 

@@ -134,7 +134,7 @@ check_juce() {
     # Standard search paths
     local search_paths=(
         "$HOME/JUCE"
-        "/Applications/JUCE"
+        "{{JUCE_DIR}}"
         "/usr/local/JUCE"
         "C:/JUCE"
     )
@@ -389,7 +389,7 @@ EOF
   "juce": {
     "installed": true,
     "version": "7.0.5",
-    "path": "/Applications/JUCE",
+    "path": "{{JUCE_DIR}}",
     "meets_minimum": false,
     "minimum_required": "8.0.0"
   },
@@ -463,7 +463,7 @@ EOF
   "juce": {
     "installed": true,
     "version": "8.0.3",
-    "path": "/Applications/JUCE",
+    "path": "{{JUCE_DIR}}",
     "meets_minimum": true,
     "minimum_required": "8.0.0"
   },
@@ -510,22 +510,22 @@ if [[ -n "$TEST_ARG" ]]; then
             # This is where test scenarios differ
             case "$TEST_ARG" in
                 missing-juce)
-                    echo '{"found":false,"checked_paths":["/Users/'$USER'/JUCE","/Applications/JUCE","/usr/local/JUCE"]}'
+                    echo '{"found":false,"checked_paths":["/Users/'$USER'/JUCE","{{JUCE_DIR}}","/usr/local/JUCE"]}'
                     ;;
                 old-versions)
-                    echo '{"found":true,"path":"/Applications/JUCE","version":"7.0.5","meets_minimum":false,"required":"8.0.0"}'
+                    echo '{"found":true,"path":"{{JUCE_DIR}}","version":"7.0.5","meets_minimum":false,"required":"8.0.0"}'
                     ;;
                 custom-paths)
-                    echo '{"found":false,"checked_paths":["/Users/'$USER'/JUCE","/Applications/JUCE","/usr/local/JUCE"]}'
+                    echo '{"found":false,"checked_paths":["/Users/'$USER'/JUCE","{{JUCE_DIR}}","/usr/local/JUCE"]}'
                     ;;
                 fresh-system)
-                    echo '{"found":false,"checked_paths":["/Users/'$USER'/JUCE","/Applications/JUCE","/usr/local/JUCE"]}'
+                    echo '{"found":false,"checked_paths":["/Users/'$USER'/JUCE","{{JUCE_DIR}}","/usr/local/JUCE"]}'
                     ;;
                 partial-python)
-                    echo '{"found":true,"path":"/Applications/JUCE","version":"8.0.3","meets_minimum":true}'
+                    echo '{"found":true,"path":"{{JUCE_DIR}}","version":"8.0.3","meets_minimum":true}'
                     ;;
                 *)
-                    echo '{"found":true,"path":"/Applications/JUCE","version":"8.0.3","meets_minimum":true}'
+                    echo '{"found":true,"path":"{{JUCE_DIR}}","version":"8.0.3","meets_minimum":true}'
                     ;;
             esac
             ;;

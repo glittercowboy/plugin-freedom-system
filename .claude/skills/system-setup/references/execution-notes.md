@@ -51,27 +51,50 @@ When executing system-setup skill, you MUST:
 ## Path Handling
 
 **All paths in config must be absolute**:
-- Convert `~` to actual home directory (`/Users/username`)
+- On Windows: use Windows-native absolute paths (e.g. `C:\SDKs\JUCE`, `C:\Python311\python.exe`)
+- On macOS/Linux: expand `~` to the actual home directory (e.g. `/Users/username`)
 - Validate paths exist before saving to config
 - Check JUCE path contains expected files (`modules/juce_core/juce_core.h`)
 
-**Example**:
+**Windows example:**
 ```json
 {
-  "juce_path": "/Users/lex/JUCE",  // ✅ Absolute
-  "python_path": "/usr/local/bin/python3"  // ✅ Absolute
+  "juce_path": "C:\\SDKs\\JUCE",
+  "python_path": "C:\\Python311\\python.exe"
 }
 ```
 
-**NOT**:
+**macOS example** (macOS-specific paths — not Windows defaults):
 ```json
 {
-  "juce_path": "~/JUCE",  // ❌ Relative with ~
-  "python_path": "python3"  // ❌ No path
+  "juce_path": "/Applications/JUCE",
+  "python_path": "/usr/local/bin/python3"
 }
 ```
+
+## Windows-Specific Notes
+
+The following items apply to Windows only:
+
+1. **Use PowerShell wrapper entrypoints** instead of bash scripts
+   - `scripts/build-plugin.ps1` delegates to `scripts/build-and-install.ps1`
+   - `scripts/session-start.ps1` runs session validation
+   - `scripts/stop-hook.ps1` enforces stop-hook stage check
+   - Shell hooks in `.claude/hooks/` auto-dispatch to these wrappers on Windows
+
+2. **JUCE default location:** `C:\SDKs\JUCE`
+   - No elevation required at this path
+   - Installer pins JUCE to version `8.0.12` at this default
+
+3. **Build tools:** Visual Studio 2022 with "Desktop development with C++" workload
+   - CMake generator: `Visual Studio 17 2022`
+   - VST3 default install: `%LOCALAPPDATA%\Programs\Common\VST3` (no UAC required)
+
+4. **No AU format on Windows** — AU is macOS-only; `WIN32` guard in CMakeLists excludes it
 
 ## macOS-Specific Notes
+
+The following items apply to macOS only and do NOT reflect Windows behavior:
 
 1. **Xcode CLI Tools installation requires GUI interaction**
    - Running `xcode-select --install` launches a system dialog
@@ -144,25 +167,29 @@ Choose (1-3): _
 
 ## Configuration File Format
 
-`.claude/system-config.json` structure:
+`.claude/system-config.json` structure — all values **detected at runtime**:
 
+**Windows example:**
 ```json
 {
-  "platform": "darwin",
-  "platform_version": "14.0",
-  "arch": "arm64",
-  "python_path": "/usr/local/bin/python3",
+  "platform": "win32",
+  "platform_version": "10.0.22631",
+  "arch": "x64",
+  "python_path": "C:\\Python311\\python.exe",
   "python_version": "3.11.5",
-  "xcode_path": "/Library/Developer/CommandLineTools",
-  "cmake_path": "/usr/local/bin/cmake",
+  "build_tools_path": "C:\\Program Files\\Microsoft Visual Studio\\2022\\Community",
+  "cmake_path": "C:\\Program Files\\CMake\\bin\\cmake.exe",
   "cmake_version": "3.27.4",
-  "juce_path": "/Users/lex/JUCE",
+  "juce_path": "C:\\SDKs\\JUCE",
   "juce_version": "8.0.3",
-  "pluginval_path": "/usr/local/bin/pluginval",
+  "pluginval_path": "C:\\Tools\\pluginval.exe",
   "pluginval_version": "1.0.3",
   "validated_at": "2025-11-12T18:30:00Z"
 }
 ```
+
+**macOS example** (macOS-specific — not Windows defaults):
+Platform is `darwin`, JUCE path is a Unix absolute path (e.g. `/Applications/JUCE`), build tools path reflects Xcode CLI tools.
 
 **Optional fields** (if dependency skipped or has warnings):
 ```json

@@ -14,7 +14,7 @@ if [[ -z "$PLUGIN_NAME" ]]; then
   exit 1
 fi
 
-PLUGIN_DIR="/Users/lexchristopherson/Developer/plugin-freedom-system/plugins/${PLUGIN_NAME}"
+PLUGIN_DIR="{{USER_HOME}}/Developer/plugin-freedom-system/plugins/${PLUGIN_NAME}"
 IDEAS_DIR="${PLUGIN_DIR}/.ideas"
 MOCKUPS_DIR="${IDEAS_DIR}/mockups"
 BRIEF_FILE="${IDEAS_DIR}/creative-brief.md"

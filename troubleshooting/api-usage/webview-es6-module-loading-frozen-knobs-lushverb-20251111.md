@@ -15,6 +15,8 @@ severity: critical
 tags: [webview, javascript, es6-modules, parameter-binding, frozen-ui, getsliderstate]
 ---
 
+<!-- Path tokens: {{JUCE_DIR}}=JUCE root, {{VST3_USER_PATH}}=per-user VST3, {{AU_USER_PATH}}=per-user AU, {{VST3_SYSTEM_PATH}}=system VST3, {{PLUGINVAL_PATH}}=pluginval binary (injected by installer in Phase 5) -->
+
 # WebView Knobs Frozen - ES6 Module Loading Mismatch
 
 ## Problem
@@ -258,6 +260,6 @@ When creating new WebView plugins, copy from working implementations that use pr
 
 ## References
 
-- JUCE 8 WebView API: ES6 module exports in `/Applications/JUCE/modules/juce_gui_extra/native/javascript/index.js`
+- JUCE 8 WebView API: ES6 module exports in `{{JUCE_DIR}}/modules/juce_gui_extra/native/javascript/index.js`
 - ES6 Module Specification: `import`/`export` syntax requires `type="module"`
 - MDN Web Docs: [JavaScript modules](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Modules)

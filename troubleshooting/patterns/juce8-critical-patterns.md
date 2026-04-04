@@ -1,3 +1,5 @@
+<!-- Path tokens: {{JUCE_DIR}}=JUCE root, {{VST3_USER_PATH}}=per-user VST3, {{AU_USER_PATH}}=per-user AU, {{VST3_SYSTEM_PATH}}=system VST3, {{PLUGINVAL_PATH}}=pluginval binary (injected by installer in Phase 5), {{PLUGINS_USER_BASE}}=user Audio/Plug-Ins parent folder -->
+
 # JUCE 8.x Critical Patterns - REQUIRED READING
 
 **Purpose:** Prevent repeat mistakes across all plugin implementations.
@@ -291,7 +293,7 @@ juce_add_plugin(MyPlugin
 # Test in DAW → loads OLD version from system folders
 ```
 
-**Result:** DAW loads stale plugins from `~/Library/Audio/Plug-Ins/`, not fresh builds.
+**Result:** DAW loads stale plugins from `{{PLUGINS_USER_BASE}}/`, not fresh builds.
 
 ### ✅ CORRECT
 ```bash
@@ -309,7 +311,7 @@ juce_add_plugin(MyPlugin
 **Then restart DAW** - Required for plugin rescan after cache clear.
 
 **Why:**
-- DAWs load plugins from system folders (`~/Library/Audio/Plug-Ins/`), NOT build directories
+- DAWs load plugins from system folders (`{{PLUGINS_USER_BASE}}/`), NOT build directories
 - Using `--no-install` means testing old builds while developing new code
 - All "fixes" appear broken when you're testing stale binaries
 
@@ -492,8 +494,8 @@ PRODUCT_NAME "TAPE AGE"  →  PRODUCT_NAME "TapeAge"
 ### ✅ CORRECT
 ```bash
 # BEFORE changing PRODUCT_NAME, manually remove old versions:
-rm -rf ~/Library/Audio/Plug-Ins/VST3/"TAPE AGE.vst3"
-rm -rf ~/Library/Audio/Plug-Ins/Components/"TAPE AGE.component"
+rm -rf {{VST3_USER_PATH}}/"TAPE AGE.vst3"
+rm -rf {{AU_USER_PATH}}/"TAPE AGE.component"
 
 # THEN change PRODUCT_NAME in CMakeLists.txt
 PRODUCT_NAME "TapeAge"
@@ -515,7 +517,7 @@ rm ~/Library/Preferences/Ableton/*/PluginDatabase.cfg
 **Prevention:**
 - Always manually remove old plugins BEFORE changing PRODUCT_NAME
 - Or use `/uninstall [PluginName]` before changing name (searches by directory, not product name)
-- After name change, verify only one version exists: `ls ~/Library/Audio/Plug-Ins/{VST3,Components}/ | grep -i PluginName`
+- After name change, verify only one version exists: `ls {{VST3_USER_PATH}}/../{VST3,Components}/ | grep -i PluginName`
 
 **Common scenarios:**
 - Removing spaces: "TAPE AGE" → "TapeAge"
@@ -749,11 +751,11 @@ Review this file before:
 ```bash
 # Building and installing without proper signing/cache clearing
 cmake --build build --target MyPlugin_VST3 MyPlugin_AU
-cp -R build/.../MyPlugin.vst3 ~/Library/Audio/Plug-Ins/VST3/
-cp -R build/.../MyPlugin.component ~/Library/Audio/Plug-Ins/Components/
+cp -R build/.../MyPlugin.vst3 {{VST3_USER_PATH}}/
+cp -R build/.../MyPlugin.component {{AU_USER_PATH}}/
 
 # OR: Using --deep flag when re-signing (corrupts binary!)
-codesign --force --deep --sign - ~/Library/Audio/Plug-Ins/VST3/MyPlugin.vst3
+codesign --force --deep --sign - {{VST3_USER_PATH}}/MyPlugin.vst3
 
 # Expecting DAW to see changes without clearing caches
 # (Launch Ableton and wonder why plugin doesn't update)
@@ -765,20 +767,20 @@ codesign --force --deep --sign - ~/Library/Audio/Plug-Ins/VST3/MyPlugin.vst3
 cmake --build build --target MyPlugin_VST3 MyPlugin_AU
 
 # Step 2: Remove old versions
-rm -rf ~/Library/Audio/Plug-Ins/VST3/MyPlugin.vst3
-rm -rf ~/Library/Audio/Plug-Ins/Components/MyPlugin.component
+rm -rf {{VST3_USER_PATH}}/MyPlugin.vst3
+rm -rf {{AU_USER_PATH}}/MyPlugin.component
 
 # Step 3: Install fresh from build artifacts
-cp -R build/.../MyPlugin.vst3 ~/Library/Audio/Plug-Ins/VST3/
-cp -R build/.../MyPlugin.component ~/Library/Audio/Plug-Ins/Components/
+cp -R build/.../MyPlugin.vst3 {{VST3_USER_PATH}}/
+cp -R build/.../MyPlugin.component {{AU_USER_PATH}}/
 
 # Step 4: Sign WITHOUT --deep flag (prevents corruption)
-codesign --force --sign - ~/Library/Audio/Plug-Ins/VST3/MyPlugin.vst3
-codesign --force --sign - ~/Library/Audio/Plug-Ins/Components/MyPlugin.component
+codesign --force --sign - {{VST3_USER_PATH}}/MyPlugin.vst3
+codesign --force --sign - {{AU_USER_PATH}}/MyPlugin.component
 
 # Step 5: Verify signatures are valid
-codesign --verify --deep --strict ~/Library/Audio/Plug-Ins/VST3/MyPlugin.vst3
-codesign --verify --deep --strict ~/Library/Audio/Plug-Ins/Components/MyPlugin.component
+codesign --verify --deep --strict {{VST3_USER_PATH}}/MyPlugin.vst3
+codesign --verify --deep --strict {{AU_USER_PATH}}/MyPlugin.component
 
 # Step 6: Nuclear cache clear
 killall "Ableton Live 12 Suite" "Logic Pro" 2>/dev/null
@@ -1142,6 +1144,49 @@ AudioProcessor(BusesProperties()
 **When:** ALL synth/instrument plugins at Stage 2 (Foundation) configuration
 
 **Documented in:** `troubleshooting/runtime-issues/synth-no-audio-missing-is-synth-LushPad-20251113.md`
+
+---
+
+## 23. Utility Plugin Defaults - Center Pan Must Preserve Unity Gain (ALWAYS REQUIRED)
+
+### ❌ WRONG (Default state changes level)
+```cpp
+// Constant-power panning attenuates both channels at the center.
+float panNormalized = panPercent / 100.0f;
+float panRadians = (panNormalized * 0.25f + 0.25f) * juce::MathConstants<float>::pi;
+
+float leftGain = std::cos(panRadians) * gainLinear;
+float rightGain = std::sin(panRadians) * gainLinear;
+```
+
+**Result:** At `PAN=0`, both channels are scaled by about `0.707` (`-3 dB` per side). A plugin with default `GAIN=0 dB`, `PAN=0`, and bypassed filtering is no longer transparent when inserted.
+
+### ✅ CORRECT
+```cpp
+float panNormalized = juce::jlimit(-1.0f, 1.0f, panPercent / 100.0f);
+
+float leftGain = gainLinear;
+float rightGain = gainLinear;
+
+if (panNormalized < 0.0f)
+    rightGain *= (1.0f + panNormalized);
+else if (panNormalized > 0.0f)
+    leftGain *= (1.0f - panNormalized);
+```
+
+**Why:** Utility plugins must define a truly neutral preset. If the user inserts the plugin and does nothing, the signal should remain unchanged. A balance control with unity gain at center satisfies that expectation; constant-power center panning does not.
+
+**When to use this rule:**
+- Utility effects
+- Gain/pan/filter plugins with a "neutral" default preset
+- Any plugin where `GAIN=0`, `PAN=0`, and bypassed tone controls are expected to be transparent
+
+**Symptoms when wrong:**
+- Plugin loads and UI works, but the channel gets quieter immediately after insertion
+- Meter drop appears even before touching any control
+- Users report "it sounds lower" although the gain knob is at `0 dB`
+
+**Documented in:** `troubleshooting/dsp-issues/unity-gain-center-pan-attenuation-GainKnob-20260403.md`
 
 ---
 

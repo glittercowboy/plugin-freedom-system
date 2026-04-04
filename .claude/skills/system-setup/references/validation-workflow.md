@@ -26,11 +26,11 @@ For each dependency, follow this pattern:
 
 | Dependency | Order | Required | Min Version | Detection Command | Auto-Install Method | Special Handling |
 |------------|-------|----------|-------------|-------------------|---------------------|------------------|
-| Python | 1 | Yes | 3.8 | `system-check.sh --check-python` | `brew install python3` | None |
-| Build Tools | 2 | Yes | N/A | `system-check.sh --check-xcode` (macOS) | `xcode-select --install` | Launches GUI - must wait for user completion |
-| CMake | 3 | Yes | 3.15 | `system-check.sh --check-cmake` | `brew install cmake` | None |
-| JUCE | 4 | Yes | 8.0.0 | `system-check.sh --check-juce` | Download from GitHub, extract to ~/JUCE | Custom path option with 3-attempt retry loop |
-| pluginval | 5 | No | N/A | `system-check.sh --check-pluginval` | Download from GitHub, install to /usr/local/bin or ~/bin | Permission error recovery (sudo vs ~/bin fallback) |
+| Python | 1 | Yes | 3.8 | `system-check.sh --check-python` | Windows: winget/standalone installer; macOS: `brew install python3` | None |
+| Build Tools | 2 | Yes | N/A | `system-check.sh --check-xcode` (macOS) / check VS install (Windows) | macOS: `xcode-select --install`; Windows: Visual Studio installer | macOS: Launches GUI - must wait for user; Windows: use winget or point to installer |
+| CMake | 3 | Yes | 3.15 | `system-check.sh --check-cmake` | Windows: winget/cmake.org; macOS: `brew install cmake` | None |
+| JUCE | 4 | Yes | 8.0.0 | `system-check.sh --check-juce` | Windows: download to `C:\SDKs\JUCE`; macOS: download to `~/JUCE` | Custom path option with 3-attempt retry loop |
+| pluginval | 5 | No | N/A | `system-check.sh --check-pluginval` | Windows: download pluginval.exe; macOS: download from GitHub | Windows: VST3-only validation; macOS: permission error recovery |
 
 ## Standard Detection Response Format
 
@@ -172,10 +172,24 @@ Choose (1-3): _
 ```
 
 ### JUCE (download and extract)
+
+**Windows (PowerShell):**
+```powershell
+1. Display: "Installing JUCE 8.0.12 to C:\SDKs\JUCE..."
+2. Download: Invoke-WebRequest -Uri "https://github.com/juce-framework/JUCE/releases/download/8.0.12/juce-8.0.12-windows.zip" -OutFile "$env:TEMP\JUCE.zip"
+3. Extract: Expand-Archive -Path "$env:TEMP\JUCE.zip" -DestinationPath "C:\SDKs"
+4. Rename: Rename-Item "C:\SDKs\juce-8.0.12-windows" "JUCE"
+5. Cleanup: Remove-Item "$env:TEMP\JUCE.zip"
+6. Verify: system-check.sh --validate-juce-path C:\SDKs\JUCE (or PowerShell equivalent)
+7. If success: Save to config, continue to pluginval
+8. If failure: Fall back to manual instructions
+```
+
+**macOS (bash — macOS-specific, not Windows defaults):**
 ```bash
-1. Display: "Installing JUCE 8.0.3 to ~/JUCE..."
-2. Download: curl -L -o ~/JUCE.zip "https://github.com/juce-framework/JUCE/releases/download/8.0.3/juce-8.0.3-osx.zip"
-3. Extract: unzip -q ~/JUCE.zip && mv ~/juce-8.0.3-osx ~/JUCE
+1. Display: "Installing JUCE 8.0.12 to ~/JUCE..."
+2. Download: curl -L -o ~/JUCE.zip "https://github.com/juce-framework/JUCE/releases/download/8.0.12/juce-8.0.12-osx.zip"
+3. Extract: unzip -q ~/JUCE.zip && mv ~/juce-8.0.12-osx ~/JUCE
 4. Cleanup: rm ~/JUCE.zip
 5. Verify: system-check.sh --validate-juce-path ~/JUCE
 6. If success: Save to config, continue to pluginval
@@ -183,6 +197,19 @@ Choose (1-3): _
 ```
 
 ### pluginval (download and install)
+
+**Windows (PowerShell):**
+```powershell
+1. Download: Invoke-WebRequest -Uri "https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip" -OutFile "$env:TEMP\pluginval.zip"
+2. Extract: Expand-Archive -Path "$env:TEMP\pluginval.zip" -DestinationPath "$env:TEMP\pluginval"
+3. Install: Copy-Item "$env:TEMP\pluginval\pluginval.exe" -Destination "C:\Tools\pluginval.exe"
+4. Cleanup: Remove-Item -Recurse "$env:TEMP\pluginval*"
+5. Verify: & "C:\Tools\pluginval.exe" --version
+6. If success: Save path to config, continue to config persistence
+7. If failure: Fall back to manual instructions
+```
+
+**macOS (bash — macOS-specific, not Windows defaults):**
 ```bash
 1. Download: curl -L -o /tmp/pluginval.zip "https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip"
 2. Extract: unzip -q /tmp/pluginval.zip

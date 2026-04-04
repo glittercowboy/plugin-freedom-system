@@ -1,13 +1,20 @@
 cmake_minimum_required(VERSION 3.15)
 
-# Plugin formats: VST3, AU, Standalone
+# Plugin formats: AU is macOS-only; VST3 and Standalone are cross-platform
+if(WIN32)
+    set(GAINKNOB_FORMATS VST3 Standalone)
+else()
+    set(GAINKNOB_FORMATS VST3 AU Standalone)
+endif()
+
 juce_add_plugin(GainKnob
     COMPANY_NAME "YourCompany"
     PLUGIN_MANUFACTURER_CODE Manu
     PLUGIN_CODE Gain
-    FORMATS VST3 AU Standalone
+    FORMATS ${GAINKNOB_FORMATS}
     PRODUCT_NAME "GainKnob"
     NEEDS_WEB_BROWSER TRUE
+    NEEDS_WEBVIEW2 TRUE
 )
 
 # WebView UI Resources
@@ -59,6 +66,7 @@ target_link_libraries(GainKnob
 target_compile_definitions(GainKnob
     PUBLIC
         JUCE_WEB_BROWSER=1
+        $<$<PLATFORM_ID:Windows>:JUCE_USE_WIN_WEBVIEW2=1>
         JUCE_USE_CURL=0
         JUCE_VST3_CAN_REPLACE_VST2=0
 )

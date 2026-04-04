@@ -227,8 +227,8 @@ fi
 
 Removed:
 - Source code: plugins/[PluginName]/ (3.2 MB)
-- VST3: ~/Library/Audio/Plug-Ins/VST3/[ProductName].vst3 (4.1 MB)
-- AU: ~/Library/Audio/Plug-Ins/Components/[ProductName].component (4.0 MB)
+- VST3: {{VST3_USER_PATH}}/[ProductName].vst3 (4.1 MB)
+- AU: {{AU_USER_PATH}}/[ProductName].component (4.0 MB)
 - Build artifacts: build/plugins/[PluginName]/ (45 MB)
 - PLUGINS.md entry
 
