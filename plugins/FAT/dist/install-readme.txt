@@ -1,4 +1,4 @@
-FAT v2.0.0 - Installation Instructions
+FAT v2.0.0 by APOLLO REC PLUGINS
 ===========================================
 
 INSTALLATION:
@@ -37,7 +37,6 @@ PLUGIN INFO:
 - Version: 2.0.0
 - Formats: VST3, AU
 - Type: Instrument (MIDI-triggered)
-- Description: MIDI-triggered sub bass sample shaper
 
 UNINSTALLATION:
 To remove FAT:
@@ -49,5 +48,4 @@ COMPATIBILITY:
 - macOS 14.6 or later recommended
 - Any AU or VST3 compatible DAW
 
-SUPPORT:
-For questions or issues, contact TÂCHES.
+APOLLO REC PLUGINS
