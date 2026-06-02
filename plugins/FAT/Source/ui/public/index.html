@@ -20,7 +20,7 @@
       -webkit-user-select: none;
       cursor: default;
       overflow: hidden;
-      background: #0a0d10;
+      background: #c0c0c0;
       font-family: 'Inter', 'SF Pro Display', Arial, sans-serif;
       display: flex;
       align-items: center;
@@ -32,30 +32,30 @@
     .plugin-shell {
       width: 700px;
       height: 530px;
-      background: #0d1117;
+      background: #e4e4e4;
       border-radius: 12px;
-      border: 1px solid #1e2d3d;
+      border: 1px solid #b0b0b0;
       box-shadow:
-        0 0 0 1px #0a1520,
-        0 0 30px rgba(57, 255, 20, 0.04),
-        0 20px 60px rgba(0, 0, 0, 0.8),
-        inset 0 1px 0 rgba(255, 255, 255, 0.04);
+        0 0 0 1px #a8a8a8,
+        0 0 30px rgba(0, 0, 0, 0.04),
+        0 20px 60px rgba(0, 0, 0, 0.15),
+        inset 0 1px 0 rgba(255, 255, 255, 0.7);
       display: flex;
       flex-direction: column;
-      overflow: hidden;
       position: relative;
     }
 
     /* ── HEADER ─────────────────────────────────────── */
     .header {
       height: 70px;
-      background: linear-gradient(180deg, #0e1520 0%, #0a1018 100%);
+      overflow: hidden;
+      background: linear-gradient(180deg, #d4d4d4 0%, #cacaca 100%);
       display: flex;
       align-items: center;
       padding: 0 22px;
       flex-shrink: 0;
       gap: 14px;
-      border-bottom: 1px solid #1a2535;
+      border-bottom: 1px solid #b4b4b4;
     }
 
     /* Logo image — replaces the old green icon box + text */
@@ -80,12 +80,129 @@
     .plugin-subtitle {
       font-size: 9.5px;
       font-weight: 500;
-      color: #3d5a3d;
+      color: #666666;
       letter-spacing: 2.5px;
       text-transform: uppercase;
     }
 
     .header-spacer { flex: 1; }
+
+    /* ── PRESET MANAGER ─────────────────────────────── */
+    .preset-trigger {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      background: rgba(0,0,0,0.07);
+      border: 1px solid rgba(0,0,0,0.16);
+      border-radius: 5px;
+      padding: 5px 12px 5px 10px;
+      cursor: pointer;
+      font-family: 'Inter', 'SF Pro Display', Arial, sans-serif;
+      font-size: 10px;
+      font-weight: 600;
+      color: #333;
+      letter-spacing: 0.3px;
+      transition: background 0.12s, border-color 0.12s;
+      user-select: none;
+      -webkit-user-select: none;
+      min-width: 140px;
+    }
+    .preset-trigger:hover {
+      background: rgba(0,0,0,0.12);
+      border-color: rgba(0,0,0,0.25);
+    }
+    .preset-trigger.open {
+      background: rgba(0,0,0,0.15);
+      border-color: rgba(0,0,0,0.3);
+    }
+    .preset-trigger-icon {
+      font-size: 11px;
+      opacity: 0.5;
+      flex-shrink: 0;
+    }
+    .preset-trigger-name {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .preset-trigger-arrow {
+      font-size: 8px;
+      opacity: 0.45;
+      flex-shrink: 0;
+      transition: transform 0.15s;
+    }
+    .preset-trigger.open .preset-trigger-arrow {
+      transform: rotate(180deg);
+    }
+
+    /* Overlay panel */
+    .preset-panel {
+      display: none;
+      position: absolute;
+      top: 62px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 320px;
+      background: #e8e8e8;
+      border: 1px solid #b0b0b0;
+      border-radius: 8px;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.22), 0 2px 8px rgba(0,0,0,0.12);
+      z-index: 100;
+      overflow: hidden;
+    }
+    .preset-panel.visible { display: block; }
+
+    .preset-panel-header {
+      padding: 10px 14px 8px;
+      border-bottom: 1px solid #c0c0c0;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #666;
+    }
+
+    .preset-list {
+      max-height: 260px;
+      overflow-y: auto;
+      padding: 4px 0;
+    }
+    .preset-list::-webkit-scrollbar { width: 4px; }
+    .preset-list::-webkit-scrollbar-track { background: transparent; }
+    .preset-list::-webkit-scrollbar-thumb { background: #bbb; border-radius: 2px; }
+
+    .preset-item {
+      display: flex;
+      align-items: center;
+      padding: 9px 14px;
+      cursor: pointer;
+      transition: background 0.08s;
+      gap: 10px;
+    }
+    .preset-item:hover { background: rgba(0,0,0,0.07); }
+    .preset-item.selected { background: rgba(0,0,0,0.12); }
+
+    .preset-item-name {
+      font-size: 11px;
+      font-weight: 600;
+      color: #222;
+      flex: 1;
+    }
+    .preset-item-desc {
+      font-size: 9px;
+      color: #888;
+      text-align: right;
+      white-space: nowrap;
+    }
+    .preset-item-check {
+      font-size: 10px;
+      color: #444;
+      opacity: 0;
+      flex-shrink: 0;
+      width: 12px;
+    }
+    .preset-item.selected .preset-item-check { opacity: 1; }
 
     .active-indicator {
       display: flex;
@@ -93,7 +210,7 @@
       gap: 7px;
       font-size: 10px;
       font-weight: 600;
-      color: #39ff14;
+      color: #222222;
       letter-spacing: 1.5px;
       text-transform: uppercase;
       opacity: 0.9;
@@ -103,16 +220,16 @@
       width: 7px;
       height: 7px;
       border-radius: 50%;
-      background: #39ff14;
+      background: #444444;
       box-shadow:
-        0 0 6px #39ff14,
-        0 0 12px rgba(57, 255, 20, 0.5);
+        0 0 3px rgba(0,0,0,0.2),
+        0 0 6px rgba(0,0,0,0.1);
       animation: pulse 2.4s ease-in-out infinite;
     }
 
     @keyframes pulse {
-      0%, 100% { opacity: 1; box-shadow: 0 0 6px #39ff14, 0 0 12px rgba(57, 255, 20, 0.5); }
-      50% { opacity: 0.7; box-shadow: 0 0 4px #39ff14, 0 0 8px rgba(57, 255, 20, 0.3); }
+      0%, 100% { opacity: 1; box-shadow: 0 0 3px rgba(0,0,0,0.2), 0 0 6px rgba(0,0,0,0.1); }
+      50% { opacity: 0.7; box-shadow: 0 0 2px rgba(0,0,0,0.15), 0 0 4px rgba(0,0,0,0.08); }
     }
 
     /* ── WAVEFORM PANEL ──────────────────────────────── */
@@ -122,15 +239,15 @@
     }
 
     .waveform-panel {
-      background: linear-gradient(180deg, #080d12 0%, #060b0f 100%);
+      background: linear-gradient(180deg, #d8d8d8 0%, #d0d0d0 100%);
       border-radius: 8px;
-      border: 1px solid #162030;
+      border: 1px solid #b8b8b8;
       height: 178px;
       position: relative;
       overflow: hidden;
       box-shadow:
         inset 0 2px 8px rgba(0, 0, 0, 0.6),
-        0 0 0 1px rgba(57, 255, 20, 0.03);
+        0 0 0 1px rgba(0, 0, 0, 0.06);
     }
 
     .waveform-panel canvas {
@@ -144,7 +261,7 @@
       bottom: 10px;
       font-size: 9px;
       font-weight: 500;
-      color: #2a5a3a;
+      color: #555555;
       letter-spacing: 1px;
       font-family: 'JetBrains Mono', 'SF Mono', 'Courier New', monospace;
     }
@@ -161,29 +278,29 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      background: linear-gradient(180deg, transparent 0%, rgba(6, 11, 15, 0.9) 100%);
+      background: linear-gradient(180deg, transparent 0%, rgba(200, 200, 200, 0.9) 100%);
       cursor: pointer;
     }
 
     .load-sample-btn {
       font-size: 9.5px;
       font-weight: 600;
-      color: #2a6a4a;
+      color: #444444;
       letter-spacing: 2px;
       text-transform: uppercase;
-      border: 1px solid #1a3a2a;
+      border: 1px solid #aaaaaa;
       border-radius: 4px;
       padding: 5px 14px;
-      background: rgba(20, 40, 30, 0.6);
+      background: rgba(210, 210, 210, 0.8);
       cursor: pointer;
       transition: all 0.15s ease;
     }
 
     .load-sample-btn:hover {
-      color: #39ff14;
-      border-color: #2a6a3a;
-      background: rgba(30, 60, 40, 0.7);
-      box-shadow: 0 0 8px rgba(57, 255, 20, 0.1);
+      color: #222222;
+      border-color: #999999;
+      background: rgba(200, 200, 200, 0.9);
+      box-shadow: 0 0 4px rgba(0,0,0,0.08);
     }
 
     .load-sample-btn:active {
@@ -192,7 +309,7 @@
 
     .filename-display {
       font-size: 9px;
-      color: #4a8a5a;
+      color: #444444;
       letter-spacing: 1px;
       font-family: 'JetBrains Mono', 'SF Mono', monospace;
       display: none;
@@ -220,7 +337,7 @@
     .knob-label {
       font-size: 8.5px;
       font-weight: 700;
-      color: #3a6a4a;
+      color: #555555;
       letter-spacing: 2px;
       text-transform: uppercase;
       text-align: center;
@@ -245,18 +362,18 @@
     .knob-value {
       font-size: 9.5px;
       font-weight: 600;
-      color: #39ff14;
+      color: #222222;
       letter-spacing: 1px;
       text-align: center;
       font-family: 'JetBrains Mono', 'SF Mono', 'Courier New', monospace;
-      text-shadow: 0 0 8px rgba(57, 255, 20, 0.5);
+      text-shadow: none;
       min-height: 14px;
     }
 
     /* ── DIVIDERS ────────────────────────────────────── */
     .divider {
       height: 1px;
-      background: linear-gradient(90deg, transparent 0%, #1a2535 15%, #1a2535 85%, transparent 100%);
+      background: linear-gradient(90deg, transparent 0%, #c0c0c0 15%, #c0c0c0 85%, transparent 100%);
       flex-shrink: 0;
       margin: 0 8px;
     }
@@ -264,7 +381,7 @@
     /* ── FOOTER ──────────────────────────────────────── */
     .footer {
       height: 42px;
-      background: linear-gradient(180deg, #0a1018 0%, #080d12 100%);
+      background: linear-gradient(180deg, #d0d0d0 0%, #c8c8c8 100%);
       display: flex;
       align-items: center;
       padding: 0 20px;
@@ -283,7 +400,7 @@
       gap: 6px;
       font-size: 9px;
       font-weight: 500;
-      color: #3a5a4a;
+      color: #555555;
       letter-spacing: 1.2px;
       text-transform: uppercase;
     }
@@ -292,17 +409,190 @@
       width: 5px;
       height: 5px;
       border-radius: 50%;
-      background: #2a5a3a;
-      box-shadow: 0 0 4px rgba(57, 255, 20, 0.3);
+      background: #888888;
+      box-shadow: 0 0 2px rgba(0,0,0,0.15);
     }
 
     .footer-spacer { flex: 1; }
 
     .footer-version {
       font-size: 9px;
-      color: #2a4a3a;
+      color: #666666;
       letter-spacing: 1px;
       font-family: 'JetBrains Mono', 'SF Mono', monospace;
+    }
+
+    /* ── DARK MODE TOGGLE ────────────────────────────── */
+    .theme-toggle {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-left: 12px;
+    }
+
+    .theme-toggle-track {
+      width: 30px;
+      height: 16px;
+      border-radius: 8px;
+      background: rgba(0,0,0,0.18);
+      border: 1px solid rgba(0,0,0,0.22);
+      position: relative;
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s;
+      flex-shrink: 0;
+    }
+
+    .theme-toggle-thumb {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #888;
+      transition: left 0.18s ease, background 0.18s;
+    }
+
+    .theme-toggle-track.dark {
+      background: rgba(255,255,255,0.12);
+      border-color: rgba(255,255,255,0.18);
+    }
+
+    .theme-toggle-track.dark .theme-toggle-thumb {
+      left: 16px;
+      background: #aaa;
+    }
+
+    .theme-toggle-icon {
+      font-size: 9px;
+      opacity: 0.5;
+      line-height: 1;
+    }
+
+    /* ── DARK MODE OVERRIDES ─────────────────────────── */
+    .plugin-shell.dark-mode {
+      background: #2a2a2a;
+      border-color: #1a1a1a;
+      box-shadow:
+        0 0 0 1px #111,
+        0 0 30px rgba(0,0,0,0.1),
+        0 20px 60px rgba(0,0,0,0.4),
+        inset 0 1px 0 rgba(255,255,255,0.04);
+    }
+
+    .plugin-shell.dark-mode .header {
+      background: linear-gradient(180deg, #2e2e2e 0%, #262626 100%);
+      border-bottom-color: #1a1a1a;
+    }
+
+    .plugin-shell.dark-mode .plugin-subtitle {
+      color: #666;
+    }
+
+    .plugin-shell.dark-mode .preset-trigger {
+      background: rgba(255,255,255,0.06);
+      border-color: rgba(255,255,255,0.1);
+      color: #ccc;
+    }
+
+    .plugin-shell.dark-mode .preset-trigger:hover {
+      background: rgba(255,255,255,0.1);
+      border-color: rgba(255,255,255,0.18);
+    }
+
+    .plugin-shell.dark-mode .preset-trigger-icon,
+    .plugin-shell.dark-mode .preset-trigger-arrow {
+      color: #888;
+    }
+
+    .plugin-shell.dark-mode .active-indicator {
+      color: #bbb;
+    }
+
+    .plugin-shell.dark-mode .active-dot {
+      background: #777;
+    }
+
+    .plugin-shell.dark-mode .waveform-panel {
+      background: linear-gradient(180deg, #1e1e1e 0%, #181818 100%);
+      border-color: #111;
+    }
+
+    .plugin-shell.dark-mode .waveform-load-btn {
+      background: rgba(255,255,255,0.06);
+      border-color: rgba(255,255,255,0.1);
+      color: #bbb;
+    }
+
+    .plugin-shell.dark-mode .waveform-load-btn:hover {
+      background: rgba(255,255,255,0.1);
+      border-color: rgba(255,255,255,0.18);
+    }
+
+    .plugin-shell.dark-mode .waveform-filename {
+      color: #888;
+    }
+
+    .plugin-shell.dark-mode .knob-label {
+      color: #777;
+    }
+
+    .plugin-shell.dark-mode .knob-value {
+      color: #666;
+    }
+
+    .plugin-shell.dark-mode .divider {
+      background: #1e1e1e;
+    }
+
+    .plugin-shell.dark-mode .footer {
+      background: linear-gradient(180deg, #252525 0%, #1f1f1f 100%);
+    }
+
+    .plugin-shell.dark-mode .footer-version {
+      color: #555;
+    }
+
+    .plugin-shell.dark-mode .footer-item {
+      color: #555;
+    }
+
+    .plugin-shell.dark-mode .footer-dot {
+      background: #555;
+    }
+
+    .plugin-shell.dark-mode body {
+      background: #1a1a1a;
+    }
+
+    .plugin-shell.dark-mode .preset-panel {
+      background: #2e2e2e;
+      border-color: #1a1a1a;
+    }
+
+    .plugin-shell.dark-mode .preset-panel-header {
+      color: #666;
+      border-bottom-color: #222;
+    }
+
+    .plugin-shell.dark-mode .preset-item-name {
+      color: #ccc;
+    }
+
+    .plugin-shell.dark-mode .preset-item-desc {
+      color: #666;
+    }
+
+    .plugin-shell.dark-mode .preset-item:hover {
+      background: rgba(255,255,255,0.06);
+    }
+
+    .plugin-shell.dark-mode .preset-item.selected {
+      background: rgba(255,255,255,0.1);
+    }
+
+    .plugin-shell.dark-mode .preset-item-check {
+      color: #aaa;
     }
   </style>
 </head>
@@ -322,10 +612,22 @@
       <div class="plugin-subtitle">808 Bass Processor</div>
     </div>
     <div class="header-spacer"></div>
+    <div id="presetTrigger" class="preset-trigger">
+      <span class="preset-trigger-icon">&#9776;</span>
+      <span class="preset-trigger-name" id="presetTriggerName">Presets</span>
+      <span class="preset-trigger-arrow">&#9660;</span>
+    </div>
+    <div class="header-spacer"></div>
     <div class="active-indicator">
       <div class="active-dot"></div>
       ACTIVE
     </div>
+  </div>
+
+  <!-- PRESET PANEL (overlay, inside plugin-shell so it clips correctly) -->
+  <div class="preset-panel" id="presetPanel">
+    <div class="preset-panel-header">Select Preset</div>
+    <div class="preset-list" id="presetList"></div>
   </div>
 
   <!-- WAVEFORM SECTION -->
@@ -346,7 +648,7 @@
 
     <div class="knob-group">
       <div class="knob-label">Attack</div>
-      <div class="knob-wrapper" data-param="attack" data-min="0.001" data-max="0.5" data-default="0.02" data-arc-color="#39ff14" data-bidirectional="false">
+      <div class="knob-wrapper" data-param="attack" data-min="0.001" data-max="0.5" data-default="0.02" data-arc-color="#555555" data-bidirectional="false">
         <canvas class="knob-canvas" width="100" height="100"></canvas>
       </div>
       <div class="knob-value" id="val-attack">20ms</div>
@@ -354,7 +656,7 @@
 
     <div class="knob-group">
       <div class="knob-label">Release</div>
-      <div class="knob-wrapper" data-param="release" data-min="0.001" data-max="2.0" data-default="0.05" data-arc-color="#39ff14" data-bidirectional="false">
+      <div class="knob-wrapper" data-param="release" data-min="0.001" data-max="2.0" data-default="0.05" data-arc-color="#555555" data-bidirectional="false">
         <canvas class="knob-canvas" width="100" height="100"></canvas>
       </div>
       <div class="knob-value" id="val-release">50ms</div>
@@ -363,7 +665,7 @@
     <div class="knob-group">
       <div class="knob-label">Width</div>
       <!-- Width: range -1 to +1, default 0 (center = 0%) -->
-      <div class="knob-wrapper" data-param="width" data-min="-1.0" data-max="1.0" data-default="0.0" data-arc-color="#00d4ff" data-bidirectional="true">
+      <div class="knob-wrapper" data-param="width" data-min="0.0" data-max="1.0" data-default="0.0" data-arc-color="#00d4ff" data-bidirectional="false">
         <canvas class="knob-canvas" width="100" height="100"></canvas>
       </div>
       <div class="knob-value" id="val-width">0%</div>
@@ -379,7 +681,7 @@
 
     <div class="knob-group">
       <div class="knob-label">Sub Boost</div>
-      <div class="knob-wrapper" data-param="sub_boost" data-min="0.0" data-max="12.0" data-default="0.0" data-arc-color="#39ff14" data-bidirectional="false">
+      <div class="knob-wrapper" data-param="sub_boost" data-min="0.0" data-max="12.0" data-default="0.0" data-arc-color="#555555" data-bidirectional="false">
         <canvas class="knob-canvas" width="100" height="100"></canvas>
       </div>
       <div class="knob-value" id="val-sub_boost">0.0dB</div>
@@ -396,6 +698,13 @@
     </div>
     <div class="footer-spacer"></div>
     <div class="footer-version">v2.0.0</div>
+    <div class="theme-toggle" id="themeToggle" title="Toggle light/dark mode">
+      <span class="theme-toggle-icon">☀</span>
+      <div class="theme-toggle-track" id="themeTrack">
+        <div class="theme-toggle-thumb"></div>
+      </div>
+      <span class="theme-toggle-icon">☽</span>
+    </div>
   </div>
 
 </div>
@@ -439,7 +748,7 @@
   const paramRanges = {
     attack:     { min: 0.001, max: 0.5 },
     release:    { min: 0.001, max: 2.0 },
-    width:      { min: -1.0,  max: 1.0 },
+    width:      { min: 0.0,   max: 1.0 },
     distortion: { min: 0.0,   max: 1.0 },
     sub_boost:  { min: 0.0,   max: 12.0 },
   };
@@ -510,7 +819,7 @@
     // ── Track ring (dim, full 270° range) ────────────────────────────────
     ctx.beginPath();
     ctx.arc(cx, cy, trackR, START_CANVAS, START_CANVAS + SWEEP, false);
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.10)";
+    ctx.strokeStyle = "rgba(100, 100, 100, 0.20)";
     ctx.lineWidth   = 3;
     ctx.lineCap     = "round";
     ctx.stroke();
@@ -558,13 +867,13 @@
     // Solid dark circle — no gradients, no 3D
     ctx.beginPath();
     ctx.arc(cx, cy, bodyR, 0, Math.PI * 2);
-    ctx.fillStyle = "#1a1f2e";
+    ctx.fillStyle = "#d4d4d4";
     ctx.fill();
 
     // Very subtle inner ring for edge definition
     ctx.beginPath();
     ctx.arc(cx, cy, bodyR, 0, Math.PI * 2);
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.07)";
+    ctx.strokeStyle = "rgba(0, 0, 0, 0.08)";
     ctx.lineWidth   = 1;
     ctx.stroke();
 
@@ -586,7 +895,7 @@
     // Bright center
     ctx.beginPath();
     ctx.arc(dotX, dotY, 2, 0, Math.PI * 2);
-    ctx.fillStyle = "#ffffff";
+    ctx.fillStyle = "#f0f0f0";
     ctx.fill();
   }
 
@@ -631,6 +940,7 @@
       startY    = e.clientY;
       startNorm = normValue;
       document.body.style.cursor = "ns-resize";
+      if (juceState) juceState.sliderDragStarted();
       e.preventDefault();
     });
 
@@ -648,6 +958,7 @@
       if (dragging) {
         dragging = false;
         document.body.style.cursor = "default";
+        if (juceState) juceState.sliderDragEnded();
       }
     });
 
@@ -679,7 +990,7 @@
       ctx.clearRect(0, 0, W, H);
 
       // Background grid lines (subtle)
-      ctx.strokeStyle = "rgba(57, 255, 20, 0.03)";
+      ctx.strokeStyle = "rgba(0, 0, 0, 0.04)";
       ctx.lineWidth = 1;
       for (let i = 1; i < 4; i++) {
         ctx.beginPath();
@@ -695,7 +1006,7 @@
       }
 
       // Center line
-      ctx.strokeStyle = "rgba(57, 255, 20, 0.06)";
+      ctx.strokeStyle = "rgba(0, 0, 0, 0.08)";
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(0, H / 2);
@@ -709,22 +1020,25 @@
         const step  = sampleData.length / W;
         const amp   = drawH * 0.42;
 
+        // Draw filled waveform envelope (peaks mirrored above and below center)
+        const waveGrad = ctx.createLinearGradient(0, midY - amp, 0, midY + amp);
+        waveGrad.addColorStop(0, "rgba(80, 80, 80, 0.5)");
+        waveGrad.addColorStop(0.5, "rgba(60, 60, 60, 0.8)");
+        waveGrad.addColorStop(1, "rgba(80, 80, 80, 0.5)");
+
         ctx.beginPath();
+        ctx.moveTo(0, midY);
         for (let x = 0; x < W; x++) {
           const idx = Math.floor(x * step);
-          const y   = midY - sampleData[idx] * amp;
-          x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+          ctx.lineTo(x, midY - sampleData[idx] * amp);
         }
-        const waveGrad = ctx.createLinearGradient(0, midY - amp, 0, midY + amp);
-        waveGrad.addColorStop(0, "rgba(57, 255, 20, 0.8)");
-        waveGrad.addColorStop(0.5, "rgba(57, 255, 20, 1.0)");
-        waveGrad.addColorStop(1, "rgba(57, 255, 20, 0.8)");
-        ctx.strokeStyle = waveGrad;
-        ctx.lineWidth   = 1.5;
-        ctx.shadowColor = "#39ff14";
-        ctx.shadowBlur  = 10;
-        ctx.stroke();
-        ctx.shadowBlur  = 0;
+        for (let x = W - 1; x >= 0; x--) {
+          const idx = Math.floor(x * step);
+          ctx.lineTo(x, midY + sampleData[idx] * amp);
+        }
+        ctx.closePath();
+        ctx.fillStyle = "rgba(80, 80, 80, 0.12)";
+        ctx.fill();
 
         ctx.beginPath();
         for (let x = 0; x < W; x++) {
@@ -732,8 +1046,21 @@
           const y   = midY - sampleData[idx] * amp;
           x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
         }
-        ctx.strokeStyle = "rgba(180, 255, 160, 0.7)";
-        ctx.lineWidth   = 0.6;
+        ctx.strokeStyle = waveGrad;
+        ctx.lineWidth   = 1.5;
+        ctx.shadowColor = "transparent";
+        ctx.shadowBlur  = 10;
+        ctx.stroke();
+        ctx.shadowBlur  = 0;
+
+        ctx.beginPath();
+        for (let x = 0; x < W; x++) {
+          const idx = Math.floor(x * step);
+          const y   = midY + sampleData[idx] * amp;
+          x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        }
+        ctx.strokeStyle = "rgba(80, 80, 80, 0.35)";
+        ctx.lineWidth   = 0.8;
         ctx.stroke();
 
       } else {
@@ -750,9 +1077,9 @@
                              Math.sin(t * Math.PI * 2 * freq2) * amp2 * 0.4);
           x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
         }
-        ctx.strokeStyle = "rgba(57, 255, 20, 0.35)";
+        ctx.strokeStyle = "rgba(60, 60, 60, 0.5)";
         ctx.lineWidth   = 2;
-        ctx.shadowColor = "#39ff14";
+        ctx.shadowColor = "transparent";
         ctx.shadowBlur  = 14;
         ctx.stroke();
         ctx.shadowBlur  = 0;
@@ -764,7 +1091,7 @@
                              Math.sin(t * Math.PI * 2 * freq2) * amp2 * 0.4);
           x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
         }
-        ctx.strokeStyle = "rgba(180, 255, 150, 0.55)";
+        ctx.strokeStyle = "rgba(80, 80, 80, 0.40)";
         ctx.lineWidth   = 0.7;
         ctx.stroke();
 
@@ -775,7 +1102,7 @@
                              Math.sin(t * Math.PI * 2 * freq2 + 1.2) * amp2 * 0.3);
           x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
         }
-        ctx.strokeStyle = "rgba(57, 255, 20, 0.15)";
+        ctx.strokeStyle = "rgba(80, 80, 80, 0.15)";
         ctx.lineWidth   = 1.5;
         ctx.stroke();
       }
@@ -809,7 +1136,7 @@
     if (!dot) return;
     if (active) {
       dot.style.opacity = "1";
-      dot.style.boxShadow = "0 0 6px #39ff14, 0 0 12px rgba(57,255,20,0.5)";
+      dot.style.boxShadow = "0 0 3px rgba(0,0,0,0.2), 0 0 12px rgba(57,255,20,0.5)";
       dot.style.animationPlayState = "running";
     } else {
       dot.style.opacity = "0.3";
@@ -818,6 +1145,91 @@
     }
   };
 
+
+  // ── Preset Manager ───────────────────────────────────────────────────────
+  const PRESETS = [
+    { name: "Classic 808",  desc: "clean • punchy",   attack: 0.002, release: 0.7,  width: 0.0,  distortion: 0.0,  sub_boost: 3.0 },
+    { name: "Trap Boom",    desc: "deep • sub heavy",  attack: 0.001, release: 1.4,  width: 0.12, distortion: 0.06, sub_boost: 7.0 },
+    { name: "Dilla Sub",    desc: "warm • loose",      attack: 0.010, release: 1.0,  width: 0.05, distortion: 0.0,  sub_boost: 4.5 },
+    { name: "Gritty Low",   desc: "saturated • wide",  attack: 0.001, release: 0.4,  width: 0.35, distortion: 0.55, sub_boost: 5.0 },
+    { name: "Smooth Sub",   desc: "round • clean",     attack: 0.020, release: 1.8,  width: 0.0,  distortion: 0.0,  sub_boost: 5.5 },
+    { name: "Spinz 808",    desc: "bright • distorted",attack: 0.001, release: 0.5,  width: 0.2,  distortion: 0.45, sub_boost: 3.5 },
+    { name: "Dirty South",  desc: "driven • fat",      attack: 0.002, release: 0.8,  width: 0.25, distortion: 0.65, sub_boost: 6.0 },
+    { name: "Punchy Click", desc: "fast • transient",  attack: 0.001, release: 0.3,  width: 0.0,  distortion: 0.2,  sub_boost: 2.0 },
+  ];
+
+  let activePresetIndex = -1;
+
+  function applyPreset(index) {
+    const p = PRESETS[index];
+    if (!p) return;
+    activePresetIndex = index;
+
+    Object.entries(p).forEach(([paramId, rawValue]) => {
+      if (paramId === "name" || paramId === "desc") return;
+      const state = sliderStates[paramId];
+      if (!state) return;
+      const norm = toNorm(paramId, rawValue);
+      state.sliderDragStarted();
+      state.setNormalisedValue(norm);
+      state.sliderDragEnded();
+    });
+
+    // Update trigger label
+    document.getElementById("presetTriggerName").textContent = p.name;
+
+    // Update list selection highlight
+    document.querySelectorAll(".preset-item").forEach((el, i) => {
+      el.classList.toggle("selected", i === index);
+    });
+
+    closePresetPanel();
+  }
+
+  function buildPresetList() {
+    const list = document.getElementById("presetList");
+    list.innerHTML = "";
+    PRESETS.forEach((p, i) => {
+      const item = document.createElement("div");
+      item.className = "preset-item" + (i === activePresetIndex ? " selected" : "");
+      item.innerHTML =
+        '<span class="preset-item-check">✓</span>' +
+        '<span class="preset-item-name">' + p.name + '</span>' +
+        '<span class="preset-item-desc">' + p.desc + '</span>';
+      item.addEventListener("click", () => applyPreset(i));
+      list.appendChild(item);
+    });
+  }
+
+  function openPresetPanel() {
+    buildPresetList();
+    document.getElementById("presetPanel").classList.add("visible");
+    document.getElementById("presetTrigger").classList.add("open");
+  }
+
+  function closePresetPanel() {
+    document.getElementById("presetPanel").classList.remove("visible");
+    document.getElementById("presetTrigger").classList.remove("open");
+  }
+
+  document.getElementById("presetTrigger").addEventListener("click", (e) => {
+    const panel = document.getElementById("presetPanel");
+    if (panel.classList.contains("visible")) {
+      closePresetPanel();
+    } else {
+      openPresetPanel();
+    }
+    e.stopPropagation();
+  });
+
+  // Close panel when clicking outside
+  document.addEventListener("click", (e) => {
+    const panel = document.getElementById("presetPanel");
+    const trigger = document.getElementById("presetTrigger");
+    if (!panel.contains(e.target) && !trigger.contains(e.target)) {
+      closePresetPanel();
+    }
+  });
   // ── Init ──────────────────────────────────────────────────────────────────
   document.addEventListener("DOMContentLoaded", () => {
     initWaveform();
@@ -826,6 +1238,45 @@
   if (document.readyState !== "loading") {
     initWaveform();
   }
+
+  // ── Dark Mode Toggle ──────────────────────────────────────────────────────
+  const shell = document.querySelector(".plugin-shell");
+  const themeTrack = document.getElementById("themeTrack");
+
+  function applyDarkMode(isDark) {
+    if (isDark) {
+      shell.classList.add("dark-mode");
+      themeTrack.classList.add("dark");
+      document.body.style.background = "#1a1a1a";
+    } else {
+      shell.classList.remove("dark-mode");
+      themeTrack.classList.remove("dark");
+      document.body.style.background = "#c0c0c0";
+    }
+  }
+
+  // Expose globally so C++ can call window.applyDarkMode() after project state restore
+  window.applyDarkMode = applyDarkMode;
+
+  // Pull saved preference from C++ on startup
+  (async () => {
+    try {
+      const getDarkFn = getNativeFunction("getDarkMode");
+      if (getDarkFn) {
+        const isDark = await getDarkFn({});
+        applyDarkMode(!!isDark);
+      }
+    } catch (e) {}
+  })();
+
+  document.getElementById("themeToggle").addEventListener("click", () => {
+    const isDark = !shell.classList.contains("dark-mode");
+    applyDarkMode(isDark);
+
+    // Persist preference to disk via C++
+    const setDarkFn = getNativeFunction("setDarkMode");
+    if (setDarkFn) setDarkFn({ dark: isDark });
+  });
 </script>
 </body>
 </html>

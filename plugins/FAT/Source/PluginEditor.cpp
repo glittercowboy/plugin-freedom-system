@@ -1,5 +1,6 @@
 #include "PluginEditor.h"
 #include "BinaryData.h"
+#include <vector>
 
 FATAudioProcessorEditor::FATAudioProcessorEditor(FATAudioProcessor& p)
     : AudioProcessorEditor(&p), processorRef(p)
@@ -22,12 +23,28 @@ FATAudioProcessorEditor::FATAudioProcessorEditor(FATAudioProcessor& p)
             .withOptionsFrom(*widthRelay)
             .withOptionsFrom(*distortionRelay)
             .withOptionsFrom(*subBoostRelay)
+            .withNativeFunction("getDarkMode", [this](auto& /*args*/, auto complete)
+            {
+                complete(juce::var(processorRef.darkMode));
+            })
+            .withNativeFunction("setDarkMode", [this](auto& args, auto complete)
+            {
+                if (args.size() > 0 && args[0].isObject())
+                {
+                    if (auto* obj = args[0].getDynamicObject())
+                    {
+                        processorRef.darkMode = (bool) obj->getProperty("dark");
+                        processorRef.saveGlobalPrefs();
+                    }
+                }
+                complete(juce::var(true));
+            })
             .withNativeFunction("loadSample", [this](auto& /*args*/, auto complete)
             {
                 // FileChooser must run on the message (UI) thread — Pattern 5
                 fileChooser = std::make_unique<juce::FileChooser>(
                     "Load WAV Sample",
-                    juce::File::getSpecialLocation(juce::File::userHomeDirectory),
+                    juce::File{},
                     "*.wav"
                 );
 
@@ -73,6 +90,24 @@ FATAudioProcessorEditor::FATAudioProcessorEditor(FATAudioProcessor& p)
     subBoostAttachment = std::make_unique<juce::WebSliderParameterAttachment>(
         *processorRef.parameters.getParameter("sub_boost"),  *subBoostRelay,   nullptr);
 
+    // Wire waveform peaks callback: processor sends peak data after loading a sample
+    processorRef.onSamplePeaksReady = [this](const std::vector<float>& peaks)
+    {
+        if (webView == nullptr) return;
+
+        // Build JSON array of peaks for drawWaveform()
+        juce::String json = "[";
+        for (size_t i = 0; i < peaks.size(); ++i)
+        {
+            json += juce::String(peaks[i], 4);
+            if (i + 1 < peaks.size()) json += ",";
+        }
+        json += "]";
+
+        auto js = "if(window.drawWaveform) window.drawWaveform(" + json + ");";
+        webView->evaluateJavascript(js, [](juce::WebBrowserComponent::EvaluationResult) {});
+    };
+
     // Wire active-state callback: processor notifies editor when voice activates/deactivates
     processorRef.onActiveStateChanged = [this](bool active)
     {
@@ -80,6 +115,17 @@ FATAudioProcessorEditor::FATAudioProcessorEditor(FATAudioProcessor& p)
         {
             auto js = juce::String("if(window.onActiveStateChanged) window.onActiveStateChanged(")
                       + (active ? "true" : "false") + ");";
+            webView->evaluateJavascript(js, [](juce::WebBrowserComponent::EvaluationResult) {});
+        }
+    };
+
+    // Wire dark mode restore callback: called after setStateInformation restores project state
+    processorRef.onDarkModeRestored = [this](bool isDark)
+    {
+        if (webView != nullptr)
+        {
+            auto js = juce::String("if(window.applyDarkMode) window.applyDarkMode(")
+                      + (isDark ? "true" : "false") + ");";
             webView->evaluateJavascript(js, [](juce::WebBrowserComponent::EvaluationResult) {});
         }
     };
@@ -93,8 +139,10 @@ FATAudioProcessorEditor::FATAudioProcessorEditor(FATAudioProcessor& p)
 
 FATAudioProcessorEditor::~FATAudioProcessorEditor()
 {
-    // Clear callback before editor is destroyed — prevents dangling captures
+    // Clear callbacks before editor is destroyed — prevents dangling captures
     processorRef.onActiveStateChanged = nullptr;
+    processorRef.onSamplePeaksReady = nullptr;
+    processorRef.onDarkModeRestored = nullptr;
 
     // Destruction order is automatic (reverse of declaration):
     // attachments destroyed first, then webView, then relays

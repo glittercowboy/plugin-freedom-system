@@ -45,7 +45,7 @@
 | NineONine | 📦 Installed | 1.1.1 | Synth (Drum Instrument) | 2026-02-15 |
 | TapeDesk | 💡 Ideated | - | Utility/Standalone (4-Track Recorder) | 2026-02-15 |
 | CUT | 📦 Installed | 1.3.4 | Audio Effect (Bus Dynamics) | 2026-02-18 |
-| FAT | 📦 Installed | 1.2.0 | Synth (Sample Shaper Instrument) | 2026-04-16 | **Last Packaged:** 2026-04-24 · **Distribution:** plugins/FAT/dist/FAT.pkg (4.5 MB) |
+| FAT | 📦 Installed | 1.3.2 | Synth (Sample Shaper Instrument) | 2026-05-31 | **Last Packaged:** 2026-04-24 · **Distribution:** plugins/FAT/dist/FAT.pkg (4.5 MB) |
 
 **For detailed plugin information (lifecycle timeline, known issues, parameters, etc.), see:**
 `plugins/[PluginName]/NOTES.md`
