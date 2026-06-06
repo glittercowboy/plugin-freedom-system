@@ -5,6 +5,34 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.2] - 2026-06-06
+
+### Fixed
+- **FL Studio crash on load / DAW session incompatibility.** Root cause: the v2.0.0 rebrand changed `PLUGIN_MANUFACTURER_CODE` from `BnLp` to `Aplo`. DAWs identify plugins by the combined 4-char manufacturer + plugin code pair; changing this makes the plugin appear as a different, unknown plugin to any host that had the old binary registered. FL Studio would crash attempting to load sessions that referenced the old ID. Fix: restored `PLUGIN_MANUFACTURER_CODE` to `BnLp`. Branding (company name `Apollo Records`, bundle ID `com.apollorecplugins.FAT`) is unaffected and remains unchanged.
+
+## [2.0.1] - 2026-06-05
+
+### Fixed
+- **Preset selection persists across DAW project saves/loads.** Previously, `getStateInformation` saved APVTS parameters and the loaded sample but not the active preset name, so the preset dropdown always showed "Presets" after reloading a project. The selected preset name is now saved as `active_preset_name` in the ValueTree and restored on `setStateInformation`, with the UI updated via the new `onPresetRestored` callback.
+
+**Root cause:** `activePresetIndex` was a JS-only in-memory value with no C++ counterpart. The fix adds `activePresetName` (a `juce::String`) to the processor, persists it in state, and exposes `setActivePreset` / `getActivePresetName` native functions so the WebView can notify C++ when the user selects a preset.
+
+## [1.4.0] - 2026-06-01
+
+### Added
+- **Sample-linked presets:** Each of the 8 built-in presets now automatically loads its associated 808 WAV when selected. Samples are embedded via BinaryData — no external files required for built-ins.
+- **Add-on pack support:** The plugin scans `~/Library/Application Support/FAT/Packs/` at startup for installed packs. Each pack is a folder containing a `manifest.json` (pack name, preset list with knob values + sample filenames) and WAV files. Pack presets are merged flat into the preset dropdown, ordered by install time.
+- **`loadBundledSample` native function:** Loads a built-in WAV from BinaryData by filename. Called internally when a built-in preset is selected.
+- **`loadSampleFromPath` native function:** Loads a WAV from an absolute path. Called internally when a pack preset is selected.
+- **`scanPacks` native function:** Scans the Packs directory and returns pack manifests with resolved absolute paths. Called once at UI startup.
+- **Session persistence for bundled samples:** `wavPath` now stores `[bundled:filename.wav]` for built-in presets, which correctly restores the embedded sample on project reload (no file-not-found on machines without the external file).
+
+## [1.3.3] - 2026-05-31
+
+### Changed
+- **Sub Boost replaced with Tone (low-pass filter).** Sub Boost's fixed 60Hz shelf was ineffective for pitched 808 sounds — the fundamental moves with MIDI note, making a static frequency target unreliable. Tone is a one-pole low-pass sweeping 200Hz (dark/deep) to 4kHz (bright/full open), applied post-envelope. Default is fully open (4kHz = no filtering). All 8 presets updated with appropriate cutoff values.
+- **Breaking:** Parameter ID `sub_boost` removed, replaced with `tone`. Existing sessions will lose Sub Boost automation; Tone will default to 4kHz (fully open).
+
 ## [1.3.2] - 2026-05-31
 
 ### Fixed

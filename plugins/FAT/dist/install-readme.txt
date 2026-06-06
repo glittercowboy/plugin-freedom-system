@@ -1,51 +1,35 @@
-FAT v2.0.0 by APOLLO REC PLUGINS
-===========================================
+FAT v2.0.2 by APOLLO REC PLUGINS
+=================================
 
-INSTALLATION:
-1. Double-click "FAT.pkg"
-2. Follow the installation prompts
-3. The installer will copy FAT to your system folders:
-   - VST3: ~/Library/Audio/Plug-Ins/VST3/FAT.vst3
-   - AU: ~/Library/Audio/Plug-Ins/Components/FAT.component
+INSTALLATION
+------------
+1. Double-click FAT.pkg to launch the installer
+2. Follow the on-screen steps (Welcome -> ReadMe -> Install)
+3. Enter your password if prompted
 
-FIRST USE (IMPORTANT):
-macOS will show a security warning because this plugin is not signed.
+FIRST USE - GATEKEEPER
+-----------------------
+macOS will block the plugin on first load because it is not notarized.
 
-To bypass Gatekeeper:
-1. Open your DAW (Logic Pro, Ableton, etc.)
-2. When you first load FAT, macOS will block it
-3. Go to System Settings > Privacy & Security
-4. Scroll down and click "Open Anyway" next to the FAT warning
-5. Confirm you want to open it
+To authorize:
+1. Try to load FAT in your DAW -- macOS will show a security warning
+2. Open System Settings > Privacy & Security
+3. Scroll down and click "Open Anyway" next to FAT
+4. Confirm -- you only need to do this once per format (VST3 and AU)
 
-You only need to do this once per plugin format (VST3 and AU separately).
+INSTALLED LOCATIONS
+-------------------
+• ~/Library/Audio/Plug-Ins/VST3/FAT.vst3
+• ~/Library/Audio/Plug-Ins/Components/FAT.component
 
-WHAT IS FAT?
-FAT is a MIDI-triggered sub bass sample shaper. Load any 808 WAV file,
-trigger it over MIDI, and shape it with five focused controls. Built for
-hip-hop, trap, and any genre that needs a commanding low end.
-
-HOW TO USE:
+QUICK START
+-----------
 1. Load FAT as an instrument on a MIDI track
-2. Click "LOAD SAMPLE" to load your 808 WAV
-3. Play MIDI notes to trigger the 808
-4. Use the knobs to shape attack, release, width, distortion, and tone
-5. Click the LED next to each knob to toggle that effect on/off
-6. Use the Presets menu to save and recall your settings
+2. Choose a preset (Classic 808, Dilla Sub, Spinz 808, etc.)
+3. Play MIDI -- C3 is root pitch
+4. Dial in Attack/Release for groove, Distortion for grit, Tone to taste
+5. Hit "Load Sample" to use your own WAV
 
-PLUGIN INFO:
-- Version: 2.0.0
-- Formats: VST3, AU
-- Type: Instrument (MIDI-triggered)
-
-UNINSTALLATION:
-To remove FAT:
-1. Delete ~/Library/Audio/Plug-Ins/VST3/FAT.vst3
-2. Delete ~/Library/Audio/Plug-Ins/Components/FAT.component
-3. Restart your DAW
-
-COMPATIBILITY:
-- macOS 14.6 or later recommended
-- Any AU or VST3 compatible DAW
-
-APOLLO REC PLUGINS
+SUPPORT
+-------
+Contact APOLLO REC PLUGINS for questions or issues.
