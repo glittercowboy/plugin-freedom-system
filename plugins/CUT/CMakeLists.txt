@@ -2,16 +2,19 @@ cmake_minimum_required(VERSION 3.22)
 project(CUT VERSION 1.0.0)
 
 # JUCE
-set(JUCE_PATH "/Users/benlopez/JUCE")
+set(JUCE_PATH "$ENV{JUCE_PATH}")
+if(NOT JUCE_PATH)
+    set(JUCE_PATH "/Users/Shared/JUCE")
+endif()
 add_subdirectory(${JUCE_PATH} ${CMAKE_BINARY_DIR}/JUCE EXCLUDE_FROM_ALL)
 
 # Plugin formats: VST3, AU, Standalone
 juce_add_plugin(CUT
-    COMPANY_NAME "BenLopez"
-    PLUGIN_MANUFACTURER_CODE BnLz
+    COMPANY_NAME "Apollo Records"
+    PLUGIN_MANUFACTURER_CODE Aprc
     PLUGIN_CODE CUTX
     FORMATS VST3 AU Standalone
-    PRODUCT_NAME "CUT"
+    PRODUCT_NAME "CUT_5"
     NEEDS_WEB_BROWSER TRUE
 )
 
@@ -32,6 +35,7 @@ target_include_directories(CUT
 juce_add_binary_data(CUT_UIResources
     SOURCES
         Source/ui/public/index.html
+        Source/ui/public/logo.png
         Source/ui/public/js/juce/index.js
         Source/ui/public/js/juce/check_native_interop.js
 )

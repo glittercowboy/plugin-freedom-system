@@ -2,13 +2,16 @@ cmake_minimum_required(VERSION 3.22)
 project(FAT VERSION 2.0.2)
 
 # JUCE path
-set(JUCE_PATH "/Users/benlopez/JUCE")
+set(JUCE_PATH "$ENV{JUCE_PATH}")
+if(NOT JUCE_PATH)
+    set(JUCE_PATH "/Users/Shared/JUCE")
+endif()
 add_subdirectory(${JUCE_PATH} JUCE)
 
 juce_add_plugin(FAT
     COMPANY_NAME "Apollo Records"
     BUNDLE_ID "com.apollorecplugins.FAT"
-    PLUGIN_MANUFACTURER_CODE BnLp
+    PLUGIN_MANUFACTURER_CODE Aprc
     PLUGIN_CODE FAt1
     FORMATS VST3 AU
     PRODUCT_NAME "FAT"

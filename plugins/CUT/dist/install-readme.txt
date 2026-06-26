@@ -1,4 +1,4 @@
-CUT v1.3.4 - Installation Instructions
+CUT v1.3.4 by APOLLO REC PLUGINS
 ===========================================
 
 INSTALLATION:
@@ -15,7 +15,7 @@ To bypass Gatekeeper:
 1. Open your DAW (Logic Pro, Ableton, etc.)
 2. When you first load CUT, macOS will block it
 3. Go to System Settings > Privacy & Security
-4. Scroll down and click "Open Anyway" next to CUT_5 warning
+4. Scroll down and click "Open Anyway" next to CUT warning
 5. Confirm you want to open it
 
 You only need to do this once per plugin format (VST3 and AU).
@@ -35,4 +35,4 @@ COMPATIBILITY:
 - macOS 14.6 or later recommended
 
 SUPPORT:
-For questions or issues, contact TÂCHES.
+For questions or issues, contact APOLLO REC PLUGINS.

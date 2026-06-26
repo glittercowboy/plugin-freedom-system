@@ -3,9 +3,12 @@ FAT v2.0.2 by APOLLO REC PLUGINS
 
 INSTALLATION
 ------------
-1. Double-click FAT.pkg to launch the installer
+1. Double-click "FAT.pkg" to launch the installer
 2. Follow the on-screen steps (Welcome -> ReadMe -> Install)
 3. Enter your password if prompted
+4. The installer will copy FAT to your system folders:
+   - VST3: ~/Library/Audio/Plug-Ins/VST3/FAT.vst3
+   - AU: ~/Library/Audio/Plug-Ins/Components/FAT.component
 
 FIRST USE - GATEKEEPER
 -----------------------
@@ -25,10 +28,10 @@ INSTALLED LOCATIONS
 QUICK START
 -----------
 1. Load FAT as an instrument on a MIDI track
-2. Choose a preset (Classic 808, Dilla Sub, Spinz 808, etc.)
-3. Play MIDI -- C3 is root pitch
+2. Choose a preset from the sample selector
+3. Play MIDI — C3 is root pitch
 4. Dial in Attack/Release for groove, Distortion for grit, Tone to taste
-5. Hit "Load Sample" to use your own WAV
+5. Hit 'Load Sample' to use your own WAV
 
 SUPPORT
 -------
