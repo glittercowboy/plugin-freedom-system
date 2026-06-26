@@ -5,8 +5,8 @@ INSTALLATION:
 1. Double-click "CUT.pkg"
 2. Follow the installation prompts
 3. The installer will copy CUT to your system folders:
-   - VST3: ~/Library/Audio/Plug-Ins/VST3/CUT_5.vst3
-   - AU: ~/Library/Audio/Plug-Ins/Components/CUT_5.component
+   - VST3: ~/Library/Audio/Plug-Ins/VST3/CUT.vst3
+   - AU: ~/Library/Audio/Plug-Ins/Components/CUT.component
 
 FIRST USE (IMPORTANT):
 macOS will show a security warning because this plugin is not signed.
@@ -27,8 +27,8 @@ PLUGIN INFO:
 
 UNINSTALLATION:
 To remove CUT:
-1. Delete ~/Library/Audio/Plug-Ins/VST3/CUT_5.vst3
-2. Delete ~/Library/Audio/Plug-Ins/Components/CUT_5.component
+1. Delete ~/Library/Audio/Plug-Ins/VST3/CUT.vst3
+2. Delete ~/Library/Audio/Plug-Ins/Components/CUT.component
 3. Restart your DAW
 
 COMPATIBILITY:
