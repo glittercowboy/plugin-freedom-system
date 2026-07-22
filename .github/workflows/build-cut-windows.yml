@@ -1,0 +1,58 @@
+name: Build CUT - Windows
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'plugins/CUT/**'
+    branches:
+      - main
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Clone JUCE
+        run: git clone --depth 1 --branch 8.0.4 https://github.com/juce-framework/JUCE.git C:/JUCE
+
+      - name: Configure CMake
+        working-directory: plugins/CUT
+        run: |
+          cmake -B build -G "Visual Studio 17 2022" -A x64 `
+            -DJUCE_PATH=C:/JUCE `
+            -DCMAKE_BUILD_TYPE=Release
+        env:
+          JUCE_PATH: C:/JUCE
+
+      - name: Build
+        working-directory: plugins/CUT
+        run: cmake --build build --config Release --target CUT_VST3
+
+      - name: Locate VST3
+        shell: pwsh
+        run: |
+          $vst3 = Get-ChildItem -Recurse -Filter "CUT.vst3" -Path "plugins/CUT/build" | Select-Object -First 1
+          Write-Host "Found VST3 at: $($vst3.FullName)"
+          echo "VST3_PATH=$($vst3.FullName)" >> $env:GITHUB_ENV
+
+      - name: Install Inno Setup
+        run: choco install innosetup --no-progress -y
+
+      - name: Build installer
+        shell: pwsh
+        run: |
+          $dest = "plugins/CUT/installer/staging/CUT.vst3"
+          New-Item -ItemType Directory -Force -Path (Split-Path $dest)
+          Copy-Item -Recurse -Force "$env:VST3_PATH" $dest
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "plugins/CUT/installer/CUT.iss"
+
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CUT-Windows-Installer
+          path: plugins/CUT/installer/output/CUT-Setup.exe
+          retention-days: 30
