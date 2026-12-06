@@ -1,5 +1,7 @@
 # Testing Troubleshooting Guide
 
+> **Windows (see root `CLAUDE.md`):** AU and code-signing problems do not apply. A blank WebView UI on Windows = missing WebView2 setup (`juce8-critical-patterns.md` #23).
+
 ## Common Issues and Solutions
 
 ### Issue: Automated Tests Fail to Compile

@@ -1,5 +1,7 @@
 # PKG Creation Reference
 
+> **Windows (see root `CLAUDE.md`):** This whole file is macOS-only. On Windows use the zip flow in `plugin-packaging/SKILL.md`.
+
 Complete step-by-step implementation for creating branded PKG installers.
 
 ---

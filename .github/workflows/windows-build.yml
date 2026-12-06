@@ -1,0 +1,55 @@
+name: Windows build
+
+on:
+  push:
+    branches: [windows-port, main]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  JUCE_REF: 8.0.17-security
+  PLUGINVAL_VERSION: v1.0.4
+
+jobs:
+  build:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        plugin: [GainKnob]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: JUCE, clap-juce-extensions and pluginval
+        shell: pwsh
+        run: |
+          git clone --depth 1 --branch $env:JUCE_REF https://github.com/juce-framework/JUCE.git C:\SDKs\JUCE
+          git clone --depth 1 --recursive --shallow-submodules https://github.com/free-audio/clap-juce-extensions.git C:\SDKs\clap-juce-extensions
+          Invoke-WebRequest "https://github.com/Tracktion/pluginval/releases/download/$env:PLUGINVAL_VERSION/pluginval_Windows.zip" -OutFile pluginval.zip
+          Expand-Archive pluginval.zip C:\SDKs\pluginval
+          "C:\SDKs\pluginval" | Out-File -Append $env:GITHUB_PATH
+
+      - name: WebView2 SDK
+        shell: pwsh
+        run: ./scripts/setup-windows.ps1 -SkipCmakeGen -InstallWebView2
+
+      - name: Configure
+        # Default generator = newest Visual Studio on the runner
+        run: cmake -S . -B build -A x64 -DJUCE_PATH=C:/SDKs/JUCE
+
+      - name: Build VST3 and CLAP
+        run: cmake --build build --config Release --parallel --target ${{ matrix.plugin }}_VST3 ${{ matrix.plugin }}_CLAP
+
+      - name: pluginval (level 5, no GUI on the runner)
+        shell: pwsh
+        run: |
+          $vst3 = Get-ChildItem "build/plugins/${{ matrix.plugin }}/${{ matrix.plugin }}_artefacts/Release/VST3/*.vst3" | Select-Object -First 1
+          pluginval --strictness-level 5 --skip-gui-tests --validate $vst3.FullName
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.plugin }}-windows
+          path: |
+            build/plugins/${{ matrix.plugin }}/${{ matrix.plugin }}_artefacts/Release/VST3
+            build/plugins/${{ matrix.plugin }}/${{ matrix.plugin }}_artefacts/Release/CLAP

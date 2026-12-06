@@ -1,8 +1,10 @@
 # Plugin Freedom System
 
-An AI-assisted JUCE plugin development system that enables conversational creation of professional VST3 and AU audio plugins for macOS. Design and build custom audio processors through natural dialogue with Claude Code—no programming experience required.
+An AI-assisted JUCE plugin development system that enables conversational creation of professional audio plugins for **macOS (VST3/AU) and Windows (VST3/CLAP)**. Design and build custom audio processors through natural dialogue with Claude Code—no programming experience required.
 
-**Created by [TÂCHES](https://youtube.com/tachesteaches)**
+**Created by [TÂCHES](https://youtube.com/tachesteaches)** · Windows port in this fork (branch `windows-port`)
+
+> **New in this fork: Windows 10/11 support.** The whole workflow (`/dream → /plan → /implement → /install-plugin`, plus `/improve`, `/test`, `/package`, `/uninstall`, `/destroy`) runs on Windows with Visual Studio, and every plugin it makes is checked with pluginval and in a DAW. See [Windows Support](#windows-support) below and [WINDOWS.md](WINDOWS.md).
 
 [![Watch the Demo](https://img.shields.io/badge/▶_Watch_Demo-1.45hr_walkthrough-red?style=for-the-badge&logo=youtube)](https://youtu.be/RsZB1K8oH0c)
 
@@ -26,7 +28,7 @@ By enabling conversational plugin development, this system:
 - **Utilities**: Analyzers, meters, routing tools, MIDI processors
 - **Experimental**: Custom DSP algorithms, hybrid processors, generative tools
 
-All plugins compile to native VST3/AU formats compatible with any DAW (Ableton, Logic, Reaper, etc.).
+All plugins compile to native formats compatible with any DAW (Ableton, Logic, Reaper, etc.): VST3 and AU on macOS; VST3, Standalone and (optionally) CLAP on Windows.
 
 ## How It Works
 
@@ -82,7 +84,7 @@ Plugins can skip custom UI and ship as "headless" plugins using DAW-provided con
 
 ### Automated Build Pipeline
 
-7-phase build system (`scripts/build-and-install.sh`) handles validation, compilation, installation, and verification. No manual CMake commands or Xcode configuration required.
+7-phase build system (`scripts/build-and-install.sh`) handles validation, compilation, installation, and verification. No manual CMake commands or Xcode configuration required. On Windows the same command runs `scripts/build-and-install.ps1` with Visual Studio.
 
 ### Quality Assurance
 
@@ -176,14 +178,76 @@ At every completion point:
 
 **Never auto-proceeds**: You stay in control.
 
+## Windows Support
+
+This fork runs the Plugin Freedom System on **Windows 10/11 x64**. It started from the Windows attempt in [PR #4](https://github.com/glittercowboy/plugin-freedom-system/pull/4), kept its useful parts, fixed what it left open and tested the result end to end.
+
+### Setup on Windows
+
+| Tool | How to get it |
+|---|---|
+| Visual Studio 2022 or 2026 with "Desktop development with C++" | Visual Studio Installer |
+| CMake 3.22+ | `winget install Kitware.CMake` |
+| JUCE 8 at `C:\SDKs\JUCE` | `git clone --branch 8.0.17-security --depth 1 https://github.com/juce-framework/JUCE.git C:\SDKs\JUCE` |
+| Git for Windows (Git Bash) and PowerShell 7 | `winget install Git.Git Microsoft.PowerShell` |
+| Python 3 and jq (used by the hooks) | `winget install Python.Python.3.13 jqlang.jq` |
+| pluginval | Release zip from [Tracktion/pluginval](https://github.com/Tracktion/pluginval), folder added to `PATH` |
+| WebView2 SDK (NuGet package) | `pwsh -File scripts/setup-windows.ps1 -InstallWebView2` |
+| *Optional:* CLAP format | `git clone --recursive https://github.com/free-audio/clap-juce-extensions C:\SDKs\clap-juce-extensions` |
+| *Optional:* installers | `winget install JRSoftware.InnoSetup` |
+
+Then open Claude Code in this folder and run `/setup`. To use the commands from **any** folder (the work still happens in this repo), install them into your user Claude Code once:
+
+```powershell
+pwsh -File scripts/install-user.ps1        # -Uninstall removes it again
+```
+
+### Building, installing and packaging on Windows
+
+```powershell
+pwsh -File scripts/build-and-install.ps1 MyPlugin            # VST3 (+ CLAP) to C:\Program Files\Common Files
+pwsh -File scripts/build-and-install.ps1 MyPlugin --user     # no admin: %LOCALAPPDATA%\Programs\Common
+pwsh -File scripts/build-and-install.ps1 MyPlugin --preset windows-ninja-release
+pwsh -File scripts/package-windows.ps1 MyPlugin              # Inno Setup Setup.exe + .zip in plugins/MyPlugin/dist/
+```
+
+Presets in `CMakePresets.json`: `windows-vs2022` (default), `windows-vs2026`, `windows-ninja-release` (enters the VS developer shell by itself) and `windows-juce9` (compatibility check against JUCE 9).
+
+### What changed compared with upstream
+
+| Area | Change |
+|---|---|
+| Build | `CMakeLists.txt` picks `JUCE_PATH` per platform; `build-and-install.sh` hands over to `build-and-install.ps1` under Git Bash, so every skill that calls it works unchanged |
+| Install | VST3 to `C:\Program Files\Common Files\VST3` (write access is tested, not assumed), or `--user` without admin rights |
+| Formats | VST3 and Standalone (AU does not exist on Windows); every plugin also gets a `<Plugin>_CLAP` target when clap-juce-extensions is found |
+| WebView UIs | JUCE needs WebView2 switched on by hand on Windows: `NEEDS_WEBVIEW2`, `JUCE_USE_WIN_WEBVIEW2=1` and `Backend::webview2` are in every template (critical pattern #23), and a validator rule blocks code without them |
+| Hooks | Run as `bash "<path>"` under Git Bash, with `PYTHONUTF8=1` (validators crashed printing ✓ in cp1252); Windows paths are normalized so PostToolUse actually validates; SessionStart checks Visual Studio, JUCE, WebView2 and jq |
+| Instructions | A root `CLAUDE.md` maps every macOS step to its Windows equivalent (paths, Xcode → Visual Studio, `.pkg` → installer, no `codesign`, `brew` → `winget`); Windows notes in the skills, agents and commands that run commands |
+| Packaging | `scripts/package-windows.ps1`: Inno Setup installer (all users or current user, VST3 + CLAP) and a `.zip`, instead of `.pkg` |
+| Validation | New validator rule for `valueChangedEvent` listeners passed by name (they render `NaN` and freeze the knobs); `validation-agent` had an empty description and could not be dispatched |
+| CI | `.github/workflows/windows-build.yml` builds GainKnob on `windows-latest` and runs pluginval |
+
+### How it was tested
+
+- Full workflow, unattended, for a headless plugin and for WebView plugins (including one run with Claude opened outside the repo, resumed with `/continue` after an interruption).
+- `/improve`, `/test`, `/uninstall`, `/destroy` and `--express` exercised on those plugins.
+- Every plugin passed pluginval (level 5 or 10) and was loaded in REAPER: offline renders measured, and WebView interfaces dragged to check both-way parameter binding.
+- Builds checked with Visual Studio 2022, Visual Studio 2026, Ninja and JUCE 9.
+
+### Known limits on Windows
+
+- The example plugins inherited from upstream (TapeAge, DriveVerb, …) were written for macOS. Each WebView plugin needs the WebView2 recipe (pattern #23) before it builds on Windows; GainKnob already has it.
+- Some upstream scripts expect `### Name` sections in `PLUGINS.md` while the registry is a table, and `/improve` calls `rsync`; the agents work around both.
+- Loading a plugin in a DAW and listening to it stays a manual step.
+
 ## Quick Start
 
 ### Prerequisites
 
-- macOS (Sonoma or later recommended)
+- macOS (Sonoma or later recommended) **or Windows 10/11 x64** (see [Windows Support](#windows-support))
 - Claude Code CLI
 
-All other dependencies (Xcode Command Line Tools, JUCE, CMake, Python, pluginval) can be validated and installed via `/setup`.
+All other dependencies (Xcode Command Line Tools or Visual Studio, JUCE, CMake, Python, pluginval) can be validated and installed via `/setup`.
 
 ### First-Time Setup
 
@@ -320,8 +384,13 @@ plugin-freedom-system/
 │   ├── commands/                     # Slash command prompts
 │   └── hooks/                        # Validation gates
 ├── scripts/
-│   ├── build-and-install.sh          # 7-phase build pipeline
+│   ├── build-and-install.sh          # 7-phase build pipeline (hands over to .ps1 on Windows)
+│   ├── build-and-install.ps1         # Windows build pipeline (Visual Studio / Ninja, VST3 + CLAP)
+│   ├── setup-windows.ps1             # Windows environment check + WebView2 SDK
+│   ├── package-windows.ps1           # Inno Setup installer + zip
+│   ├── install-user.ps1              # Install PFS into your user Claude Code
 │   └── verify-backup.sh              # Backup integrity checks
+├── .github/workflows/                # Windows CI
 ├── troubleshooting/                  # Dual-indexed knowledge base
 │   ├── build-failures/
 │   ├── runtime-issues/
@@ -330,6 +399,9 @@ plugin-freedom-system/
 │   └── patterns/
 │       └── juce8-critical-patterns.md  # Required Reading
 ├── PLUGINS.md                        # Plugin registry
+├── CLAUDE.md                         # Project instructions + Windows overrides for macOS steps
+├── WINDOWS.md                        # Windows guide
+├── CMakePresets.json                 # VS2022 / VS2026 / Ninja / JUCE 9 / macOS presets
 └── .continue-here.md                 # Active workflow state
 ```
 
@@ -378,11 +450,11 @@ Every problem encountered becomes institutional knowledge. The system learns and
 ### Software
 
 **Required:**
-- macOS 13+ (Sonoma recommended)
+- macOS 13+ (Sonoma recommended) or Windows 10/11 x64
 - Claude Code CLI
 
 **Dependencies (validated/installed via `/setup`):**
-- Xcode Command Line Tools (`xcode-select --install`)
+- Xcode Command Line Tools (`xcode-select --install`) on macOS; Visual Studio 2022/2026 with C++, Git Bash, PowerShell 7, jq and the WebView2 SDK on Windows (see [Windows Support](#windows-support))
 - JUCE 8.0.0+ (audio plugin framework)
 - Python 3.8+ (build scripts)
 - CMake 3.15+ (build system)
@@ -391,7 +463,7 @@ Every problem encountered becomes institutional knowledge. The system learns and
 
 ### Hardware
 
-- Apple Silicon or Intel Mac
+- Apple Silicon or Intel Mac, or an x64 Windows PC
 - 8GB RAM minimum (16GB recommended)
 - 2GB free disk space per plugin
 
@@ -416,6 +488,9 @@ Built with:
 - [JUCE](https://juce.com/) - Cross-platform audio application framework
 - [Claude Code](https://claude.com/claude-code) - AI-assisted development environment
 - [Anthropic](https://anthropic.com/) - Claude AI models
+- [clap-juce-extensions](https://github.com/free-audio/clap-juce-extensions) - CLAP format (Windows build)
+
+Original system by [glittercowboy / TÂCHES](https://github.com/glittercowboy/plugin-freedom-system). The Windows port builds on [PR #4](https://github.com/glittercowboy/plugin-freedom-system/pull/4) by `oreginha`.
 
 ---
 

@@ -9,6 +9,10 @@ allowed-tools:
 
 # plugin-testing Skill
 
+> **Windows (see root `CLAUDE.md`):** pluginval is on PATH (`pluginval`). Validate the VST3 only (no AU):
+> `pluginval --strictness-level 10 --validate "build/plugins/<P>/<P>_artefacts/Release/VST3/<ProductName>.vst3"`.
+> Manual DAW testing on Windows uses AudioPluginHost or REAPER: ask the user to do it.
+
 **Purpose:** Catch crashes, parameter issues, and state bugs in 2 minutes with automated tests.
 
 **IMPORTANT:** Automatic validation is now built into the workflow. validation-agent runs automatically after each implementation stage (Stages 1-3) with compile-time and runtime tests. Validation is blocking - errors must be fixed before progressing.

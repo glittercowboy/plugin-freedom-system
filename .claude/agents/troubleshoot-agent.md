@@ -8,6 +8,8 @@ color: purple
 
 # Troubleshoot Subagent
 
+> **Windows (see root `CLAUDE.md`):** AU/codesign/Info.plist fixes are macOS-only. On Windows first check `juce8-critical-patterns.md` #23 (WebView2) and MSVC error text (often in Spanish on this machine).
+
 <role>
 ## Purpose
 

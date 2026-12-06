@@ -407,6 +407,9 @@ setSize(600, 400);  // From YAML dimensions
 **Generation strategy:**
 
 ```cmake
+# ALSO REQUIRED in juce_add_plugin(): NEEDS_WEB_BROWSER TRUE and NEEDS_WEBVIEW2 TRUE
+# (NEEDS_WEBVIEW2 links the WebView2 SDK on Windows and is ignored on macOS)
+
 # WebView UI Resources
 juce_add_binary_data(${PRODUCT_NAME}_UIResources
     SOURCES
@@ -426,6 +429,7 @@ target_link_libraries(${PRODUCT_NAME}
 target_compile_definitions(${PRODUCT_NAME}
     PUBLIC
         JUCE_WEB_BROWSER=1
+        $<$<PLATFORM_ID:Windows>:JUCE_USE_WIN_WEBVIEW2=1>  # Windows: enable the WebView2 backend
         JUCE_USE_CURL=0
 )
 ```

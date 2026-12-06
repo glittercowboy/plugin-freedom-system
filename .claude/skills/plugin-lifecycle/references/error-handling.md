@@ -1,5 +1,7 @@
 # Error Handling
 
+> **Windows (see root `CLAUDE.md`):** Permission errors on `C:\Program Files\Common Files\VST3` → offer `-Vst3InstallDir "$env:LOCALAPPDATA\Programs\Common\VST3"` or an elevated PowerShell. Ignore AU/codesign errors (they cannot happen).
+
 **Context:** This file is part of the plugin-lifecycle skill.
 **Invoked by:** Installation/uninstallation processes when errors occur
 **Purpose:** Comprehensive error scenarios and troubleshooting guidance

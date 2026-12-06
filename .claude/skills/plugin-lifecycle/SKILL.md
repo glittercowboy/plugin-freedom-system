@@ -12,6 +12,9 @@ preconditions:
 
 # plugin-lifecycle Skill
 
+> **Windows (see root `CLAUDE.md`):** VST3 only, installed to `C:\Program Files\Common Files\VST3\`. Skip AU, `codesign`, Logic Pro and AudioComponentRegistrar steps.
+> Install = `./scripts/build-and-install.sh <Plugin>` (runs the Windows pipeline, including old-version removal and Ableton cache clearing).
+
 **Purpose:** Manage the complete lifecycle of plugins from installation to removal with proper state tracking and safety features.
 
 ## Overview

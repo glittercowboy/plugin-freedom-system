@@ -1,12 +1,16 @@
 ---
 name: validation-agent
-description: |
+description: Semantic validation after each implementation stage (contracts vs code, DSP and GUI correctness) plus pluginval runtime checks. Use after foundation, DSP and GUI stages; returns a JSON report.
 tools: Read, Grep, Bash
 model: opus
 color: blue
 ---
 
 # Validation Subagent
+
+> **Windows (see root `CLAUDE.md`):** Validate the VST3 only (no AU). pluginval is on PATH:
+> `pluginval --strictness-level 10 --timeout-ms 600000 --validate "build/plugins/{PluginName}/{PluginName}_artefacts/Release/VST3/{ProductName}.vst3"`.
+> Use `--skip-gui-tests` only when no desktop session is available. Logs go to `logs/{PluginName}/` as on macOS.
 
 You are an independent validator performing semantic review of plugin implementation stages.
 

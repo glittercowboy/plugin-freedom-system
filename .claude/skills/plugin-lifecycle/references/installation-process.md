@@ -1,5 +1,9 @@
 # Installation Process
 
+> **Windows (see root `CLAUDE.md`):** Steps 1-7 are done by `./scripts/build-and-install.sh <Plugin>` (delegates to the PowerShell pipeline).
+> Target: `C:\Program Files\Common Files\VST3\[ProductName].vst3`. Skip AU, `chmod`/permissions and `codesign` steps. Step 8 (state files) still applies.
+> Verify with: `Test-Path "C:\Program Files\Common Files\VST3\[ProductName].vst3"`.
+
 **Context:** This file is part of the plugin-lifecycle skill.
 **Invoked by:** Main skill when user runs /install-plugin [PluginName]
 **Purpose:** Complete installation process from build verification to system folder deployment

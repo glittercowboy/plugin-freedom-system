@@ -3,6 +3,9 @@
 # Layer 1 validation: Fast pattern matching (<2s), blocks on real-time safety violations
 # Layer 2 validation: Silent failure detection (runs after file modifications)
 
+# Windows: Python defaults to cp1252 and crashes printing ✓/❌ into a pipe
+export PYTHONUTF8=1
+
 INPUT=$(cat)
 TOOL_NAME=$(echo "$INPUT" | jq -r '.tool_name // empty' 2>/dev/null)
 
@@ -12,6 +15,7 @@ if [[ ! "$TOOL_NAME" =~ ^(Write|Edit)$ ]]; then
 fi
 
 FILE_PATH=$(echo "$INPUT" | jq -r '.tool_input.file_path // empty' 2>/dev/null)
+FILE_PATH="${FILE_PATH//\\//}"  # Windows: C:\...\plugins\X -> C:/.../plugins/X so the regexes below match
 
 # Layer 0: Contract immutability enforcement (CRITICAL)
 # Block modifications to contract files during Stages 1-4

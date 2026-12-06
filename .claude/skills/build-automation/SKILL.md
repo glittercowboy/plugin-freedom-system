@@ -1,5 +1,9 @@
 # build-automation
 
+> **Windows (see root `CLAUDE.md`):** `./scripts/build-and-install.sh` delegates to `scripts/build-and-install.ps1` (Visual Studio 2022, VST3 only, same flags).
+> Installed bundle: `C:\Program Files\Common Files\VST3\[ProductName].vst3`. There is no AU on Windows: ignore AU paths and checks.
+> If install fails for permissions, retry with `-Vst3InstallDir "$env:LOCALAPPDATA\Programs\Common\VST3"` and tell the user.
+
 ---
 name: build-automation
 description: Orchestrates plugin builds and installation via build script with comprehensive failure handling. Use when build or compile is needed, build fails, compilation errors occur, or during plugin installation. Invoked by plugin-workflow, plugin-improve, and plugin-lifecycle skills.

@@ -12,6 +12,9 @@
 #   juce_add_plugin(PluginName ...)
 #
 # Then ADD this WebView configuration below your existing configuration.
+#
+# ALSO REQUIRED in juce_add_plugin(): NEEDS_WEB_BROWSER TRUE and NEEDS_WEBVIEW2 TRUE
+# (NEEDS_WEBVIEW2 links the WebView2 SDK on Windows and is ignored on macOS)
 # ============================================================================
 
 # WebView UI Resources
@@ -35,6 +38,7 @@ target_link_libraries(${PLUGIN_NAME}
 target_compile_definitions(${PLUGIN_NAME}
     PUBLIC
         JUCE_WEB_BROWSER=1
+        $<$<PLATFORM_ID:Windows>:JUCE_USE_WIN_WEBVIEW2=1>  # Windows: enable the WebView2 backend
         JUCE_USE_CURL=0
 )
 
@@ -42,8 +46,8 @@ target_compile_definitions(${PLUGIN_NAME}
 if(APPLE)
     # macOS/iOS use WebKit (built-in, no additional setup)
 elseif(WIN32)
-    # Windows requires WebView2 runtime
-    # WebView2 SDK will be automatically downloaded by JUCE
+    # Windows needs the WebView2 runtime (preinstalled on Windows 11) and the WebView2 SDK
+    # NuGet package (NOT downloaded by JUCE: run scripts/setup-windows.ps1 -InstallWebView2)
 elseif(UNIX)
     # Linux uses WebKit2GTK (must be installed on system)
     find_package(PkgConfig REQUIRED)

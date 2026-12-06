@@ -1,5 +1,8 @@
 # JUCE Setup Guide
 
+> **Windows (see root `CLAUDE.md`):** Default JUCE path is `C:\SDKs\JUCE`. Install as a git worktree/clone of an 8.0.x tag, e.g.
+> `git clone --branch 8.0.17 --depth 1 https://github.com/juce-framework/JUCE.git C:\SDKs\JUCE`. Do not change an existing JUCE 9 checkout.
+
 Detailed guide for installing and configuring JUCE 8.0+ for plugin development.
 
 ---

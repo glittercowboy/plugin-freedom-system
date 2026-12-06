@@ -2,6 +2,9 @@
 # SubagentStop hook - Deterministic validation after each subagent completes
 # Layer 1 validation: Fast pattern matching (1-3s), blocks workflow on failure
 
+# Windows: Python defaults to cp1252 and crashes printing ✓/❌ into a pipe
+export PYTHONUTF8=1
+
 INPUT=$(cat)
 SUBAGENT=$(echo "$INPUT" | jq -r '.subagent_name // empty' 2>/dev/null)
 

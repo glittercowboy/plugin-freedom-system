@@ -6,6 +6,8 @@ argument-hint: "[PluginName]"
 
 # /destroy - Nuclear Cleanup
 
+> **Windows (see root `CLAUDE.md`):** The installed binary is `C:\Program Files\Common Files\VST3\[ProductName].vst3`; there is no AU.
+
 **Purpose:** Direct shortcut to completely remove a plugin. Invokes plugin-lifecycle skill with mode: 'destroy'.
 
 **⚠️ WARNING:** This is irreversible (except via backup). Use `/reset-to-ideation` if you want to keep the idea/mockups.

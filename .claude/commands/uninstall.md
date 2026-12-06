@@ -5,6 +5,8 @@ description: Remove plugin from system folders (uninstall)
 
 # /uninstall
 
+> **Windows (see root `CLAUDE.md`):** Removes `C:\Program Files\Common Files\VST3\[ProductName].vst3` only; no Logic/AU cache.
+
 <invocation>
   <parameter name="PluginName" position="1" required="true">
     Name of plugin to uninstall (must match PLUGINS.md entry)

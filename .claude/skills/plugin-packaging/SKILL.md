@@ -5,6 +5,18 @@ description: Create branded PKG installers for plugin distribution. Use when use
 
 # plugin-packaging Skill
 
+> **Windows (see root `CLAUDE.md`):** No `.pkg` on Windows. Run `pwsh -File scripts/package-windows.ps1 <Plugin> [-Version x.y.z]`:
+> it builds an Inno Setup installer (all users or only me, VST3 + CLAP if built) and a `.zip` in `plugins/<Plugin>/dist/`.
+> If Inno Setup is missing it makes only the zip. Manual equivalent of the zip:
+> ```powershell
+> $dist = "plugins/<Plugin>/dist"; New-Item -ItemType Directory -Force "$dist/stage" | Out-Null
+> Copy-Item -Recurse "C:\Program Files\Common Files\VST3\<ProductName>.vst3" "$dist/stage/<ProductName>.vst3"
+> Set-Content "$dist/stage/INSTALL.txt" "Copy <ProductName>.vst3 to C:\Program Files\Common Files\VST3\ and rescan plugins in your DAW."
+> Compress-Archive -Path "$dist/stage/*" -DestinationPath "$dist/<ProductName>-<version>-Windows-VST3.zip" -Force
+> Remove-Item -Recurse "$dist/stage"
+> ```
+> Skip branding/productbuild steps; reuse the readme text from `assets/readme-template.txt` in INSTALL.txt if useful.
+
 **Purpose:** Create professional PKG installers for sharing plugins with others.
 
 ## Overview

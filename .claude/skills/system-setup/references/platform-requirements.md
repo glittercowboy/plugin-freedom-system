@@ -1,5 +1,9 @@
 # Platform Requirements
 
+> **Windows (see root `CLAUDE.md`):** Windows requirements: Windows 10/11 x64, Visual Studio 2022 with "Desktop development with C++",
+> CMake ≥3.22 (`winget install Kitware.CMake`), JUCE 8.0.x at `C:\SDKs\JUCE`, Python 3, jq (`winget install jqlang.jq`), Git for Windows (Git Bash),
+> PowerShell 7, pluginval (GitHub release zip, added to PATH), WebView2 runtime (preinstalled) + SDK (`scripts/setup-windows.ps1 -InstallWebView2`).
+
 Platform-specific requirements and installation guides for the Plugin Freedom System.
 
 ---

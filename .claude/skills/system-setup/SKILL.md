@@ -12,6 +12,10 @@ preconditions:
 
 # system-setup Skill
 
+> **Windows (see root `CLAUDE.md`):** Run `bash .claude/skills/system-setup/assets/system-check.sh --all` (it detects Windows) and
+> `pwsh -File scripts/setup-windows.ps1 -InstallWebView2` for CMake/JUCE/WebView2. Windows requirements: VS2022 C++,
+> CMake ≥3.22, JUCE 8 at `C:\SDKs\JUCE`, pluginval on PATH, jq, Python 3, WebView2 SDK. Install with `winget`, never `brew`/`xcode-select`.
+
 **Purpose:** Validate and configure all dependencies required for JUCE plugin development in the Plugin Freedom System.
 
 ## Overview
