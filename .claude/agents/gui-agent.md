@@ -549,6 +549,14 @@ for param in parameters:
     // Initialize WebView with options
     , webView(juce::WebBrowserComponent::Options{}
         .withNativeIntegrationEnabled()  // CRITICAL: Enables JUCE JavaScript library
+#if JUCE_WINDOWS
+        // Windows: force WebView2 (the default backend is Internet Explorer = blank UI)
+        // and give it a writable data folder (the DAW install folder is read-only)
+        .withBackend(juce::WebBrowserComponent::Options::Backend::webview2)
+        .withWinWebView2Options(juce::WebBrowserComponent::Options::WinWebView2{}
+            .withUserDataFolder(juce::File::getSpecialLocation(juce::File::tempDirectory)
+                .getChildFile("PluginFreedom-WebView2")))
+#endif
         .withResourceProvider([this](const auto& url) { return getResource(url); })
         .withOptionsFrom(gainRelay)      // Register each relay
         .withOptionsFrom(cutoffRelay)
@@ -642,6 +650,9 @@ std::optional<juce::WebBrowserComponent::Resource>
 **Add WebView configuration to existing CMakeLists.txt:**
 
 ```cmake
+# ALSO REQUIRED in juce_add_plugin(): NEEDS_WEB_BROWSER TRUE and NEEDS_WEBVIEW2 TRUE
+# (NEEDS_WEBVIEW2 links the WebView2 SDK on Windows and is ignored on macOS)
+
 # WebView UI Resources
 juce_add_binary_data(${PRODUCT_NAME}_UIResources
     SOURCES
@@ -660,11 +671,14 @@ target_link_libraries(${PRODUCT_NAME}
 target_compile_definitions(${PRODUCT_NAME}
     PUBLIC
         JUCE_WEB_BROWSER=1
+        $<$<PLATFORM_ID:Windows>:JUCE_USE_WIN_WEBVIEW2=1>  # Windows: enable the WebView2 backend
         JUCE_USE_CURL=0
 )
 ```
 
 **Key points:**
+
+- Windows: `NEEDS_WEB_BROWSER TRUE` + `NEEDS_WEBVIEW2 TRUE` in `juce_add_plugin()` and `JUCE_USE_WIN_WEBVIEW2=1` (otherwise `withResourceProvider` does not compile on Windows)
 
 - Use `${PRODUCT_NAME}_UIResources` naming convention
 - File paths start with `Source/ui/public/`
@@ -708,6 +722,7 @@ void [PluginName]AudioProcessorEditor::paint(juce::Graphics& g)
 - [ ] CMakeLists.txt includes `juce_add_binary_data`
 - [ ] CMakeLists.txt includes `juce::juce_gui_extra` module
 - [ ] CMakeLists.txt defines `JUCE_WEB_BROWSER=1`
+- [ ] Windows: `NEEDS_WEBVIEW2 TRUE` in juce_add_plugin, `JUCE_USE_WIN_WEBVIEW2=1` defined, and the editor uses `Backend::webview2` inside `#if JUCE_WINDOWS`
 - [ ] No CSS contains viewport units (`100vh`, `100vw`)
 - [ ] HTML includes native feel CSS (`user-select: none`)
 - [ ] All UI files copied to `Source/ui/public/`

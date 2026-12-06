@@ -1,5 +1,7 @@
 # /reset-to-ideation - Surgical Rollback
 
+> **Windows (see root `CLAUDE.md`):** Installed binary = `C:\Program Files\Common Files\VST3\[ProductName].vst3` only (no AU). Everything else is unchanged.
+
 **Purpose:** Reset plugin to just-after-dream-stage, removing all implementation but keeping the idea, mockups, and parameter specs intact.
 
 **Use case:** "The implementation went wrong, but the concept and UI design are solid. Start fresh."

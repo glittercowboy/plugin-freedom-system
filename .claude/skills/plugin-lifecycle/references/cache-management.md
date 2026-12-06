@@ -1,5 +1,8 @@
 # DAW Cache Management
 
+> **Windows (see root `CLAUDE.md`):** Only the Ableton section applies (`%APPDATA%\Ableton` / `%LOCALAPPDATA%\Ableton`, files `PluginScanDb*.txt`; the build script already clears them).
+> Skip Logic Pro and AudioComponentRegistrar. Other VST3 hosts (REAPER, AudioPluginHost) rescan on restart or with their "rescan" button.
+
 **Context:** This file is part of the plugin-lifecycle skill.
 **Invoked by:** Installation and uninstallation processes
 **Purpose:** Clear DAW caches so they recognize newly installed/removed plugins

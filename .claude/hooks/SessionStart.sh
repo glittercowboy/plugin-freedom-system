@@ -14,11 +14,14 @@ fi
 ERRORS=0
 WARNINGS=0
 
+IS_WINDOWS=0
+case "$OSTYPE" in msys*|cygwin*) IS_WINDOWS=1 ;; esac
+
 # CRITICAL: Python 3 (required for validators)
 if ! command -v python3 &> /dev/null; then
   echo "❌ CRITICAL: python3 not found" >&2
   echo "   Validators won't work - all plugin validation will fail" >&2
-  echo "   FIX: brew install python3" >&2
+  echo "   FIX: brew install python3  (Windows: winget install Python.Python.3.13)" >&2
   ERRORS=$((ERRORS + 1))
 else
   PYTHON_VERSION=$(python3 --version 2>&1)
@@ -29,7 +32,7 @@ fi
 if ! command -v jq &> /dev/null; then
   echo "❌ CRITICAL: jq not found" >&2
   echo "   Hooks will fail - state management broken" >&2
-  echo "   FIX: brew install jq" >&2
+  echo "   FIX: brew install jq  (Windows: winget install jqlang.jq)" >&2
   ERRORS=$((ERRORS + 1))
 else
   JQ_VERSION=$(jq --version 2>&1)
@@ -53,7 +56,7 @@ if command -v cmake &> /dev/null; then
 else
   echo "❌ CRITICAL: cmake not found" >&2
   echo "   All plugin builds will fail" >&2
-  echo "   FIX: brew install cmake" >&2
+  echo "   FIX: brew install cmake  (Windows: winget install Kitware.CMake)" >&2
   ERRORS=$((ERRORS + 1))
 fi
 
@@ -79,6 +82,26 @@ if [[ "$OSTYPE" == "darwin"* ]]; then
   else
     echo "✓ codesign available"
   fi
+elif [ $IS_WINDOWS -eq 1 ]; then
+  # Windows: Visual Studio 2022 with the C++ workload, plus the WebView2 SDK NuGet package
+  VSWHERE="/c/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe"
+  VS_PATH=""
+  [ -f "$VSWHERE" ] && VS_PATH=$("$VSWHERE" -latest -version '[17.0,18.0)' -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath 2>/dev/null | tr -d '')
+  if [ -n "$VS_PATH" ]; then
+    echo "✓ Visual Studio 2022 C++ at $VS_PATH"
+  else
+    echo "❌ CRITICAL: Visual Studio 2022 with C++ (MSVC) not found" >&2
+    echo "   FIX: install Visual Studio 2022 Community with 'Desktop development with C++'" >&2
+    ERRORS=$((ERRORS + 1))
+  fi
+
+  if ls -d "$USERPROFILE/AppData/Local/PackageManagement/NuGet/Packages/"*Microsoft.Web.WebView2* &> /dev/null; then
+    echo "✓ WebView2 SDK package found"
+  else
+    echo "❌ CRITICAL: WebView2 SDK (NuGet) not found - WebView UIs won't configure" >&2
+    echo "   FIX: pwsh -File scripts/setup-windows.ps1 -InstallWebView2" >&2
+    ERRORS=$((ERRORS + 1))
+  fi
 elif [[ "$OSTYPE" == "linux-gnu"* ]]; then
   # Linux: gcc/g++ or clang required
   if command -v g++ &> /dev/null; then
@@ -97,7 +120,10 @@ fi
 
 # CRITICAL: JUCE (required for plugin builds)
 JUCE_FOUND=0
-if [ -d "/Applications/JUCE" ]; then
+if [ $IS_WINDOWS -eq 1 ] && [ -f "/c/SDKs/JUCE/CMakeLists.txt" ]; then
+  echo "✓ JUCE found at C:/SDKs/JUCE"
+  JUCE_FOUND=1
+elif [ -d "/Applications/JUCE" ]; then
   echo "✓ JUCE found at /Applications/JUCE"
   JUCE_FOUND=1
 elif [ -d "$HOME/JUCE" ]; then
@@ -157,6 +183,8 @@ if [ $ERRORS -gt 0 ]; then
   echo "Quick fix command:"
   if [[ "$OSTYPE" == "darwin"* ]]; then
     echo "  brew install python3 jq cmake && xcode-select --install"
+  elif [ $IS_WINDOWS -eq 1 ]; then
+    echo "  winget install jqlang.jq Kitware.CMake  &&  pwsh -File scripts/setup-windows.ps1 -InstallWebView2"
   else
     echo "  sudo apt install python3 jq cmake build-essential"
   fi

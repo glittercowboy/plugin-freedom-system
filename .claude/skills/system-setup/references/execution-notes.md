@@ -1,5 +1,7 @@
 # Execution Notes for Claude
 
+> **Windows (see root `CLAUDE.md`):** Commands run under Git Bash; Windows tools are invoked as `.exe` from PATH. Write `platform: "windows"` to system-config.json.
+
 Implementation notes, critical requirements, and anti-patterns for system-setup skill.
 
 ## Critical Requirements

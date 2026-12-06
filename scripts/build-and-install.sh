@@ -1,6 +1,13 @@
 #!/bin/bash
 set -e
 
+# Windows (Git Bash / MSYS): delegate to the PowerShell pipeline (VST3 only, MSVC)
+case "$(uname -s 2>/dev/null)" in
+    MINGW*|MSYS*|CYGWIN*)
+        exec pwsh -NoProfile -File "$(dirname "$0")/build-and-install.ps1" "$@"
+        ;;
+esac
+
 # ============================================================================
 # build-and-install.sh - JUCE Plugin Build & Installation Script
 # ============================================================================

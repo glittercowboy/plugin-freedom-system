@@ -1,5 +1,8 @@
 # Uninstallation Process
 
+> **Windows (see root `CLAUDE.md`):** Remove only `C:\Program Files\Common Files\VST3\[ProductName].vst3`
+> (PowerShell: `Remove-Item -Recurse -Force "C:\Program Files\Common Files\VST3\[ProductName].vst3"`). No AU exists. Cache step: Ableton `PluginScanDb*.txt` only.
+
 **Context:** This file is part of the plugin-lifecycle skill.
 **Invoked by:** When user requests /uninstall-plugin [PluginName] (future command)
 **Purpose:** Clean removal of plugin from system folders with cache clearing

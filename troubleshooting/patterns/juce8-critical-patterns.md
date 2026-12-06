@@ -1143,6 +1143,47 @@ AudioProcessor(BusesProperties()
 
 **Documented in:** `troubleshooting/runtime-issues/synth-no-audio-missing-is-synth-LushPad-20251113.md`
 
+## 23. Windows - WebView2 Backend (ALWAYS REQUIRED ON WINDOWS)
+
+On Windows the default `WebBrowserComponent` backend is Internet Explorer. Without the steps below the
+plugin either does not compile (`withResourceProvider` is not a member of `Options`) or shows a blank UI.
+Verified on JUCE 8.0.17 + VS2022 (GainKnob, TapeAge: pluginval strictness 5 with GUI tests).
+
+### ❌ WRONG (macOS-only configuration)
+```cmake
+juce_add_plugin(MyPlugin ... NEEDS_WEB_BROWSER TRUE)
+target_compile_definitions(MyPlugin PUBLIC JUCE_WEB_BROWSER=1)
+```
+
+### ✅ CORRECT (works on both platforms)
+```cmake
+juce_add_plugin(MyPlugin ...
+    NEEDS_WEB_BROWSER TRUE
+    NEEDS_WEBVIEW2 TRUE)          # links the WebView2 SDK on Windows, ignored on macOS
+target_compile_definitions(MyPlugin PUBLIC
+    JUCE_WEB_BROWSER=1
+    $<$<PLATFORM_ID:Windows>:JUCE_USE_WIN_WEBVIEW2=1>)
+```
+```cpp
+juce::WebBrowserComponent::Options{}
+    .withNativeIntegrationEnabled()
+#if JUCE_WINDOWS
+    .withBackend(juce::WebBrowserComponent::Options::Backend::webview2)
+    .withWinWebView2Options(juce::WebBrowserComponent::Options::WinWebView2{}
+        .withUserDataFolder(juce::File::getSpecialLocation(juce::File::tempDirectory)
+            .getChildFile("PluginFreedom-WebView2")))
+#endif
+    .withResourceProvider(...)
+```
+
+**Why:**
+- `withResourceProvider` only exists when `JUCE_USE_WIN_WEBVIEW2=1` on Windows
+- WebView2 writes a profile folder; the default is next to the host .exe (read-only in Program Files)
+- The WebView2 SDK is a NuGet package that JUCE does NOT download: `pwsh -File scripts/setup-windows.ps1 -InstallWebView2`
+- Never write debug logs to `/tmp/...` in plugin code: use `juce::File::getSpecialLocation(juce::File::tempDirectory)`
+
+**Enforced by:** `validate-silent-failures.py` (`missing_needs_webview2`, `missing_webview2_backend`)
+
 ---
 
 All patterns documented with full context in:

@@ -1,5 +1,7 @@
 # Dependency Validation Workflow
 
+> **Windows (see root `CLAUDE.md`):** Use the Windows branch of `system-check.sh`; replace Xcode checks with Visual Studio 2022 (vswhere) and add the WebView2 SDK check.
+
 This document describes the validation pattern used for all system dependencies.
 
 ## General Validation Algorithm

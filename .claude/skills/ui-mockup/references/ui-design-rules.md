@@ -752,11 +752,10 @@ startTimerHz(16);  // 60ms = ~16 FPS (good for visualizations)
 
 ```cmake
 # CMakeLists.txt
-if (WIN32)
-    target_compile_definitions(${PLUGIN_NAME} PRIVATE
-        JUCE_USE_WIN_WEBVIEW2_WITH_STATIC_LINKING=1
-    )
-endif()
+# juce_add_plugin(... NEEDS_WEB_BROWSER TRUE NEEDS_WEBVIEW2 TRUE ...)
+target_compile_definitions(${PLUGIN_NAME} PUBLIC
+    $<$<PLATFORM_ID:Windows>:JUCE_USE_WIN_WEBVIEW2=1>
+)
 ```
 
 ```cpp

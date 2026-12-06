@@ -8,6 +8,11 @@ To enable WebView in JUCE plugin:
 juce_add_plugin(${PROJECT_NAME}
     # ... existing settings ...
     NEEDS_WEB_BROWSER TRUE  # Enable WebView support
+    NEEDS_WEBVIEW2 TRUE     # Windows: link the WebView2 SDK (ignored on macOS)
+)
+
+target_compile_definitions(${PROJECT_NAME} PUBLIC
+    $<$<PLATFORM_ID:Windows>:JUCE_USE_WIN_WEBVIEW2=1>  # Windows: enable the WebView2 backend
 )
 ```
 
@@ -79,9 +84,10 @@ juce_add_plugin(${PROJECT_NAME}
     COMPANY_NAME "YourCompany"
     PLUGIN_MANUFACTURER_CODE "Ycom"
     PLUGIN_CODE "Mcmp"
-    FORMATS VST3 AU
+    FORMATS VST3 AU         # AU is ignored on Windows
     PRODUCT_NAME "My Compressor"
     NEEDS_WEB_BROWSER TRUE  # Enable WebView
+    NEEDS_WEBVIEW2 TRUE     # Windows: link the WebView2 SDK
 )
 
 # Source files

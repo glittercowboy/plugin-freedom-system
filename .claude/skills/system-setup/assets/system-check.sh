@@ -61,9 +61,10 @@ detect_platform() {
         platform="linux"
         platform_version=$(lsb_release -rs 2>/dev/null || echo "unknown")
         arch=$(uname -m)
-    elif [[ "$OSTYPE" == "msys" || "$OSTYPE" == "cygwin" ]]; then
+    elif [[ "$OSTYPE" == msys* || "$OSTYPE" == cygwin* ]]; then
         platform="windows"
-        platform_version=$(cmd.exe /c ver | grep -oP '\d+\.\d+\.\d+')
+        # //c: MSYS rewrites /c into a path and cmd.exe then waits for input forever
+        platform_version=$(cmd.exe //c ver </dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+')
         arch="x64"
     else
         platform="unknown"
@@ -108,6 +109,41 @@ check_xcode() {
     fi
 }
 
+# Check Visual Studio 2022 C++ toolchain (Windows only)
+check_visual_studio() {
+    local vswhere="/c/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe"
+    local path="" version=""
+    if [ -f "$vswhere" ]; then
+        path=$("$vswhere" -latest -version '[17.0,18.0)' -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath 2>/dev/null | tr -d '\r')
+        version=$("$vswhere" -latest -version '[17.0,18.0)' -products '*' -property catalog_productDisplayVersion 2>/dev/null | tr -d '\r')
+    fi
+    if [ -n "$path" ]; then
+        json_output "{\"found\":true,\"name\":\"Visual Studio 2022\",\"path\":\"${path//\\//}\",\"version\":\"$version\"}"
+    else
+        json_output "{\"found\":false,\"name\":\"Visual Studio 2022\",\"fix\":\"Install Visual Studio 2022 with Desktop development with C++\"}"
+    fi
+}
+
+# Check WebView2 SDK NuGet package (Windows only, needed by WebView UIs)
+check_webview2() {
+    local dir
+    dir=$(ls -d "$USERPROFILE/AppData/Local/PackageManagement/NuGet/Packages/"*Microsoft.Web.WebView2* 2>/dev/null | head -n1)
+    if [ -n "$dir" ]; then
+        json_output "{\"found\":true,\"path\":\"${dir//\\//}\"}"
+    else
+        json_output "{\"found\":false,\"fix\":\"pwsh -File scripts/setup-windows.ps1 -InstallWebView2\"}"
+    fi
+}
+
+# Check jq (hooks parse JSON with it)
+check_jq() {
+    if command -v jq &> /dev/null; then
+        json_output "{\"found\":true,\"version\":\"$(jq --version 2>&1)\",\"path\":\"$(which jq)\"}"
+    else
+        json_output "{\"found\":false}"
+    fi
+}
+
 # Check CMake
 check_cmake() {
     local min_version="3.15"
@@ -132,7 +168,9 @@ check_juce() {
     local min_minor=0
 
     # Standard search paths
+    # C:/SDKs/JUCE first: on Windows $HOME/JUCE may hold a JUCE 9 checkout used by other projects
     local search_paths=(
+        "C:/SDKs/JUCE"
         "$HOME/JUCE"
         "/Applications/JUCE"
         "/usr/local/JUCE"
@@ -277,7 +315,13 @@ check_all() {
     echo "{"
     echo "  \"platform\": $(detect_platform),"
     echo "  \"python\": $(check_python),"
-    echo "  \"build_tools\": $(check_xcode),"
+    if [[ "$OSTYPE" == msys* || "$OSTYPE" == cygwin* ]]; then
+        echo "  \"build_tools\": $(check_visual_studio),"
+        echo "  \"webview2_sdk\": $(check_webview2),"
+    else
+        echo "  \"build_tools\": $(check_xcode),"
+    fi
+    echo "  \"jq\": $(check_jq),"
     echo "  \"cmake\": $(check_cmake),"
     echo "  \"juce\": $(check_juce),"
     echo "  \"pluginval\": $(check_pluginval)"

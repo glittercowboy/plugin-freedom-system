@@ -130,13 +130,21 @@ Create `plugins/[PluginName]/CMakeLists.txt` with:
 ```cmake
 cmake_minimum_required(VERSION 3.15)
 
-# Plugin formats: VST3, AU, Standalone
+# Plugin formats: AU only exists on macOS
+if(APPLE)
+    set(PLUGIN_FORMATS VST3 AU Standalone)
+else()
+    set(PLUGIN_FORMATS VST3 Standalone)
+endif()
+
 juce_add_plugin([PluginName]
     COMPANY_NAME "YourCompany"
     PLUGIN_MANUFACTURER_CODE Manu
     PLUGIN_CODE Plug
-    FORMATS VST3 AU Standalone
+    FORMATS ${PLUGIN_FORMATS}
     PRODUCT_NAME "[Plugin Name]"
+    NEEDS_WEB_BROWSER TRUE   # WebView UI (added in Stage 3)
+    NEEDS_WEBVIEW2 TRUE      # Windows: link the WebView2 SDK (ignored on macOS)
 )
 
 # Source files
@@ -198,6 +206,7 @@ target_compile_definitions([PluginName]
 # target_compile_definitions([PluginName]
 #     PUBLIC
 #         JUCE_WEB_BROWSER=1
+#         $<$<PLATFORM_ID:Windows>:JUCE_USE_WIN_WEBVIEW2=1>
 #         JUCE_USE_CURL=0
 # )
 ```
@@ -207,7 +216,7 @@ target_compile_definitions([PluginName]
 - Use JUCE 8 compatible configuration
 - Include all standard audio modules including juce_gui_extra (required for WebBrowserComponent)
 - WebView configuration commented out (gui-agent will uncomment if WebView UI is used)
-- Generate VST3, AU, and Standalone formats
+- Generate VST3, AU (macOS only) and Standalone formats
 
 ### 3. Create Source/PluginProcessor.h
 

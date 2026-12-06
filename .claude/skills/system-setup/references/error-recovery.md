@@ -1,5 +1,8 @@
 # Error Recovery Procedures
 
+> **Windows (see root `CLAUDE.md`):** Offer `winget` fixes (`Kitware.CMake`, `jqlang.jq`, `Python.Python.3.13`), the Visual Studio Installer for MSVC, and
+> `scripts/setup-windows.ps1 -InstallWebView2` for WebView2. Never suggest brew or xcode-select.
+
 This document describes error handling and recovery procedures for system-setup dependency validation.
 
 ## Automated Installation Failures

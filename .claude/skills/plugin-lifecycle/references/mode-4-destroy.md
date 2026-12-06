@@ -1,5 +1,7 @@
 # /destroy - Nuclear Cleanup
 
+> **Windows (see root `CLAUDE.md`):** Installed binary = `C:\Program Files\Common Files\VST3\[ProductName].vst3` only (no AU). `tar` and `du` work under Git Bash; the backup steps stay the same.
+
 **Purpose:** Completely annihilate a plugin and all traces of it from the system.
 
 **⚠️ WARNING:** This is irreversible (except via backup). Use `/reset-to-ideation` if you want to keep the idea/mockups.

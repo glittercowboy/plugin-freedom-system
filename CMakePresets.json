@@ -1,0 +1,57 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": { "major": 3, "minor": 22, "patch": 0 },
+  "configurePresets": [
+    {
+      "name": "windows-base",
+      "hidden": true,
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows" },
+      "cacheVariables": { "JUCE_PATH": "C:/SDKs/JUCE" }
+    },
+    {
+      "name": "windows-vs2022",
+      "inherits": "windows-base",
+      "displayName": "Windows - Visual Studio 2022",
+      "generator": "Visual Studio 17 2022",
+      "architecture": "x64",
+      "binaryDir": "${sourceDir}/build"
+    },
+    {
+      "name": "windows-vs2026",
+      "inherits": "windows-base",
+      "displayName": "Windows - Visual Studio 2026",
+      "generator": "Visual Studio 18 2026",
+      "architecture": "x64",
+      "binaryDir": "${sourceDir}/build-vs2026"
+    },
+    {
+      "name": "windows-ninja-release",
+      "inherits": "windows-base",
+      "displayName": "Windows - Ninja Release (run from a Developer PowerShell for VS)",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build-ninja",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+    },
+    {
+      "name": "windows-juce9",
+      "inherits": "windows-vs2022",
+      "displayName": "Windows - Visual Studio 2022 with JUCE 9 (compatibility check)",
+      "binaryDir": "${sourceDir}/build-juce9",
+      "cacheVariables": { "JUCE_PATH": "$env{USERPROFILE}/JUCE" }
+    },
+    {
+      "name": "macos-ninja",
+      "displayName": "macOS - Ninja",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build",
+      "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Darwin" },
+      "cacheVariables": { "JUCE_PATH": "/Applications/JUCE", "CMAKE_BUILD_TYPE": "Release" }
+    }
+  ],
+  "buildPresets": [
+    { "name": "windows-vs2022", "configurePreset": "windows-vs2022", "configuration": "Release" },
+    { "name": "windows-vs2026", "configurePreset": "windows-vs2026", "configuration": "Release" },
+    { "name": "windows-ninja-release", "configurePreset": "windows-ninja-release" },
+    { "name": "windows-juce9", "configurePreset": "windows-juce9", "configuration": "Release" }
+  ]
+}

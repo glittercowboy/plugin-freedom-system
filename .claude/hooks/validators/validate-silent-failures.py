@@ -60,12 +60,36 @@ SILENT_FAILURE_PATTERNS = {
         "reference": "Pattern #9 in juce8-critical-patterns.md",
         "files": ["CMakeLists.txt"]
     },
+    "missing_needs_webview2": {
+        "severity": "critical",
+        "pattern": r'juce_add_plugin\s*\((?:(?!NEEDS_WEBVIEW2)[^)])*NEEDS_WEB_BROWSER\s+TRUE(?:(?!NEEDS_WEBVIEW2)[^)])*\)',
+        "description": "WebView plugin without NEEDS_WEBVIEW2 (Windows build fails: withResourceProvider is not a member)",
+        "fix": "Add NEEDS_WEBVIEW2 TRUE to juce_add_plugin() and $<$<PLATFORM_ID:Windows>:JUCE_USE_WIN_WEBVIEW2=1> to target_compile_definitions()",
+        "reference": "Windows section in juce8-critical-patterns.md",
+        "files": ["CMakeLists.txt"]
+    },
+    "missing_webview2_backend": {
+        "severity": "critical",
+        "pattern": r'\A(?!.*Backend::webview2).*?WebBrowserComponent::Options',
+        "description": "WebBrowserComponent without Backend::webview2 (Windows falls back to Internet Explorer: blank UI)",
+        "fix": "Inside #if JUCE_WINDOWS add .withBackend(Backend::webview2) and .withWinWebView2Options(...withUserDataFolder(tempDirectory/PluginFreedom-WebView2))",
+        "reference": "Windows section in juce8-critical-patterns.md",
+        "files": ["*.cpp"]
+    },
     "webview_event_callback_param": {
         "severity": "critical",
         "pattern": r'valueChangedEvent\.addListener\s*\(\s*\(\s*\w+\s*\)\s*=>',
         "description": "valueChangedEvent callback with parameter (JUCE doesn't pass values)",
         "fix": "Use callback without params: addListener(() => { const value = state.getNormalisedValue(); })",
         "reference": "Pattern #15 in juce8-critical-patterns.md",
+        "files": ["*.js", "*.html"]
+    },
+    "webview_event_named_callback": {
+        "severity": "critical",
+        "pattern": r'valueChangedEvent\.addListener\s*\(\s*[A-Za-z_$][\w$]*\s*\)',
+        "description": "valueChangedEvent listener passed by name: JUCE calls it with NO value, so a render(n) callback gets undefined -> NaN and frozen knobs",
+        "fix": "Wrap it: addListener(() => render(state.getNormalisedValue()))",
+        "reference": "Pattern #15 in juce8-critical-patterns.md (found by the Windows Phase D end-to-end run)",
         "files": ["*.js", "*.html"]
     },
     "absolute_knob_drag": {
@@ -116,14 +140,14 @@ def find_plugin_directory() -> Path:
     if not plugins_dir.exists():
         return None
 
-    # Prefer plugin with Source/ directory (most recent work)
-    for plugin_dir in plugins_dir.iterdir():
-        if plugin_dir.is_dir():
-            source_dir = plugin_dir / "Source"
-            if source_dir.exists():
-                return plugin_dir
-
-    return None
+    # PLUGIN_PATH (set by SubagentStop) wins; else the plugin whose Source/ changed last
+    import os
+    if os.environ.get("PLUGIN_PATH") and Path(os.environ["PLUGIN_PATH"]).is_dir():
+        return Path(os.environ["PLUGIN_PATH"])
+    candidates = [d for d in plugins_dir.iterdir() if (d / "Source").is_dir()]
+    if not candidates:
+        return None
+    return max(candidates, key=lambda d: max((f.stat().st_mtime for f in (d / "Source").rglob("*")), default=0))
 
 def scan_file_for_patterns(file_path: Path, patterns: Dict) -> List[Tuple[str, Dict, List[str]]]:
     """Scan a single file for all relevant patterns"""

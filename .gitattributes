@@ -1,0 +1,6 @@
+# Shell and Python scripts must keep LF endings or Git Bash fails on Windows ($'\r': command not found)
+*.sh text eol=lf
+*.py text eol=lf
+# PowerShell scripts are fine with CRLF
+*.ps1 text eol=crlf
+*.psm1 text eol=crlf

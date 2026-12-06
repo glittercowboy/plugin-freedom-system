@@ -6,6 +6,8 @@ argument-hint: <PluginName>
 
 # /package
 
+> **Windows (see root `CLAUDE.md`):** Produces a `.zip` (VST3 only) instead of a `.pkg`; the installed binary is in `C:\Program Files\Common Files\VST3\`.
+
 <preconditions enforcement="blocking">
   <check target="PLUGINS.md" condition="status_equals" required="true">
     Plugin status MUST be 📦 Installed (binaries in system folders)

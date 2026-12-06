@@ -1,5 +1,8 @@
 # Pluginval Validation Guide
 
+> **Windows (see root `CLAUDE.md`):** `PLUGINVAL_PATH=pluginval` (on PATH). Skip Step 5 (AU) and the `.app` lookup. Release build:
+> `./scripts/build-and-install.sh <Plugin> --no-install` (or `cmake --build build --config Release --target <Plugin>_VST3`).
+
 **Pluginval:** Third-party validation tool by Tracktion (https://github.com/Tracktion/pluginval)
 
 **macOS Installation:** The standard installation places pluginval at `/Applications/pluginval.app/Contents/MacOS/pluginval`
